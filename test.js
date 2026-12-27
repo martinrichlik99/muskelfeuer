@@ -49,4 +49,15 @@ a.equal(K.rezeptWerte('G', 4, [{ menge: 800, calories: 150, protein: 21, carbs: 
 // Trainerpläne: höchstens 90 Minuten, alle Übungen vorhanden
 const P = new Function('SEITEN', 'BLAETTER', 'document', 'FELD', 'tun', fs.readFileSync('js/plaene.js', 'utf8') + ';return {PLAN_A,PLAN_B,VORSCHLAG}')({}, {}, { addEventListener() {} }, {}, {});
 for (const [name, u] of Object.entries(P)) { a.ok(u.every(y => UEB[y.id]), name); a.ok(K.minuten(u, UEB) <= 90); console.log(name, K.minuten(u, UEB), 'Minuten'); }
-console.log('Alle Tests bestanden');
+// Abgleich: Verschlüsselung und Vorrang
+(async () => {
+  const S = new Function('BLAETTER', 'tun', fs.readFileSync('js/sync.js', 'utf8') + ';return {leiteSchluesselAb,verschluessle,entschluessle,wolkenId,gewinnt,zuB64}')({}, {});
+  const k1 = await S.leiteSchluesselAb('Übung macht den Meister', 'u1'), k2 = await S.leiteSchluesselAb('U\u0308bung macht den Meister', 'u1'), k3 = await S.leiteSchluesselAb('Übung macht den Meister', 'u2');
+  const w = await S.wolkenId(k1, 'gewicht:2026-12-27'), wert = { id: 'gewicht:2026-12-27', kg: 81.5, t: 'ä'.repeat(1e5) }, c = S.zuB64(await S.verschluessle(k1, w, wert));
+  a.match(w, /^[0-9a-f]{64}$/); a.equal(await S.wolkenId(k2, wert.id), w); a.notEqual(await S.wolkenId(k3, wert.id), w);
+  a.deepEqual(await S.entschluessle(k2, w, c), wert); a.notEqual(S.zuB64(await S.verschluessle(k1, w, wert)), c);
+  await a.rejects(S.entschluessle(k3, w, c)); await a.rejects(S.entschluessle(k1, 'anderes', c));
+  const alt = { id: 'x', geaendertAm: 5, v: 1 }, neu = { id: 'x', geaendertAm: 6, v: 0 }, zwilling = { id: 'x', geaendertAm: 5, v: 2 };
+  a.ok(S.gewinnt(neu, alt)); a.ok(!S.gewinnt(alt, neu)); a.ok(!S.gewinnt(alt, { ...alt })); a.ok(S.gewinnt(zwilling, alt) !== S.gewinnt(alt, zwilling));
+  console.log('Alle Tests bestanden');
+})().catch(e => { console.error(e); process.exit(1); });

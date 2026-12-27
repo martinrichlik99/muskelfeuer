@@ -1,5 +1,5 @@
 // Speicher: ein Topf aus Datensätzen { id, typ, geaendertAm, geloescht? } in IndexedDB, komplett im Arbeitsspeicher gespiegelt.
-// Gelöscht wird nur per Vermerk, damit der spätere Sync Löschungen übertragen kann.
+// Gelöscht wird nur per Vermerk, damit der Abgleich Löschungen übertragen kann.
 const D = new Map();
 let db, nachTyp = {};
 const warte = r => new Promise((ja, nein) => { r.onsuccess = () => ja(r.result); r.onerror = () => nein(r.error); });
@@ -20,9 +20,9 @@ function schreibe(topf, liste) {
   });
 }
 function setzeViele(liste, zeit = Date.now()) {
-  const neu = liste.map(x => ({ ...x, geaendertAm: zeit }));
+  const neu = liste.map(x => ({ ...x, geaendertAm: Math.max(zeit, (D.get(x.id)?.geaendertAm || 0) + 1) })) /* auch bei falsch gehender Uhr neuer als der letzte Stand */;
   neu.forEach(x => D.set(x.id, x));
-  nachTyp = {};
+  nachTyp = {}; syncBald();
   return schreibe('daten', neu).catch(() => {});
 }
 function setze(x) { setzeViele([x]); return D.get(x.id); }

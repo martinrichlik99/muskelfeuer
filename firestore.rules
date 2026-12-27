@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function ich(uid) { return request.auth != null && request.auth.uid == uid; }
+
+    // Prüfwert fürs Kennwort: einmal anlegen, nie überschreiben
+    match /nutzer/{uid} {
+      allow get, create: if ich(uid);
+      // Löschen gibt es nicht, die App schreibt Löschvermerke
+      match /saetze/{id} {
+        allow read: if ich(uid);
+        allow create, update: if ich(uid)
+          && request.resource.data.keys().hasOnly(['c', 'zeit'])
+          && request.resource.data.c is bytes
+          && request.resource.data.zeit == request.time;
+      }
+    }
+  }
+}
