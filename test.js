@@ -1,0 +1,52 @@
+// node test.js
+const a = require('assert'), fs = require('fs'), K = require('./js/kern.js');
+const U = new Function(fs.readFileSync('daten/uebungen.js', 'utf8') + ';return UEBUNGEN')(), UEB = Object.fromEntries(U.map(e => [e.id, K.uebungAus(e)]));
+const x = { id: 'Barbell_Squat', s: 3, von: 5, bis: 8 }, e = UEB.Barbell_Squat, sitz = (w, kg = 60) => ({ plan: 3, von: 5, bis: 8, saetze: w.map(wdh => ({ kg, wdh })) });
+// Steigerung
+a.equal(K.vorschlag(x, e, []).wdh, 5);
+a.deepEqual([K.vorschlag(x, e, [sitz([8, 8, 8])]).kg, K.vorschlag(x, e, [sitz([8, 8, 8])]).wdh], [62.5, 5]);
+a.equal(K.vorschlag(x, e, [sitz([8, 7, 6])]).saetze.length, 3);
+a.equal(K.vorschlag(x, e, [sitz([4, 4, 4]), sitz([4, 4, 4]), sitz([4, 4, 4])]).kg, 54);
+a.equal(K.vorschlag(x, e, [sitz([8, 8, 8], 0)]).kg, 0);
+// Tageswert
+const p = { kcal: 2000, e: 100 };
+a.equal(K.tageswert({ training: null, kcal: 0, e: 0 }, p), null);
+a.equal(K.tageswert({ training: 1, kcal: 0, e: 0 }, p), 100);
+a.equal(K.tageswert({ training: null, kcal: 2000, e: 100 }, p), 100);
+a.equal(K.tageswert({ training: .5, kcal: 1000, e: 50 }, p), 50);
+// Nährwerte und Rückrechnung
+const f = { id: 'q', name: 'Quark', calories: 67, protein: 12, carbs: 4, fat: .2, unit: 'g' }, n = K.naehrwerte(f, 250);
+a.deepEqual(n, { kcal: 168, e: 30, k: 10, f: .5 });
+a.equal(K.naehrwerte(K.alsLebensmittel({ name: 'Quark', menge: 250, einheit: 'g', ...n }), 250).kcal, 168);
+// Tage über Zeitumstellung und Jahreswechsel
+a.equal(K.tagPlus('2026-12-31', 1), '2027-01-01'); a.equal(K.tagPlus('2027-03-29', -1), '2027-03-28');
+// Zielrechnung von Hand: 10*80+6,25*180-5*40+5 = 1730, *1,55 = 2681,5
+a.equal(K.ziele({ ...K.PROFIL_STANDARD }).kcal, 2680);
+// Kinetic Pulse
+const kp = { herkunft: 'x', daten: {
+  kp_plaene: JSON.stringify([{ id: 1, name: 'Kraft & <b>Masse</b>', uebungen: [{ name: 'Seitheben', saetze: '3', wdh: '12' }, { name: 'Bankdrücken', saetze: '2', wdh: '8' }, { name: 'Meine Trizeps-Maschine', saetze: '', wdh: '' }] }]),
+  kp_activityHistory: JSON.stringify([{ datum: '2026-12-20T23:30:00.000Z', dauer: 3600, name: 'Training', uebungsDaten: [{ name: 'Bankdrücken', saetze: [{ kg: 65, wdh: 8, done: true, ziel: 8 }, { kg: 65, wdh: 5, done: false, ziel: 8 }] }, { name: 'Dips', saetze: [], uebersprungen: true }] }, { date: 'kaputt' }]),
+  kp_lastSets: JSON.stringify({ Seitheben: [{ kg: 9, wdh: 12, done: true, ziel: 12 }] }), kp_gewicht_hist: JSON.stringify([{ date: '2026-12-01', val: 81.5 }]) } };
+const r = K.leseDatei(JSON.stringify(kp), U), von = t => r.saetze.filter(s => s.typ === t);
+a.equal(r.art, 'kinetic'); a.equal(von('plan')[0].u.length, 3); a.deepEqual(r.neu.map(u => [u.n, u.pm[0]]), [['Meine Trizeps-Maschine', 'triceps']]);
+a.equal(von('training').length, 1); a.deepEqual(von('training')[0].u[0].saetze, [{ kg: 65, wdh: 8 }]); a.equal(von('training')[0].u.length, 1);
+a.equal(von('letzte')[0].saetze[0].kg, 9); a.deepEqual([K.rateMuskel('Schulterdrücken X'), K.rateMuskel('Brustdrücken'), K.rateMuskel('Rückenzug')], ['shoulders', 'chest', 'lats']); a.deepEqual([von('plan')[0].u[1].von, von('plan')[0].u[1].bis], [5, 8]);
+// Klimmzüge mit Unterstützung: weniger ist besser
+const km = K.leseDatei(JSON.stringify({ daten: { kp_plaene: JSON.stringify([{ id: 2, name: 'Tag A', uebungen: [{ name: 'Klimmzüge', saetze: 1, wdh: 6 }] }]), kp_activityHistory: JSON.stringify([{ datum: '2026-12-20T10:00:00Z', dauer: 60, name: 'x', uebungsDaten: [{ name: 'Klimmzüge', saetze: [{ kg: 45, wdh: 6, done: true, ziel: 6 }] }] }]) } }), U), kt1 = km.saetze[1];
+a.equal(km.neu[0].hilfe, true); a.deepEqual([kt1.name, kt1.planId], ['Tag A', 'kp-plan-2']);
+a.equal(K.vorschlag(km.saetze[0].u[0], K.uebungAus(km.neu[0]), [kt1.u[0]]).kg, 42.5);
+a.equal(von('gewicht')[0].kg, 81.5);
+a.deepEqual(K.leseDatei(JSON.stringify(kp), U), r, 'Zweimal lesen gibt dieselben Kennungen');
+// Kalorientracker
+const kt = K.leseDatei(JSON.stringify({ backupVersion: 1, profile: { weight: 82, height: 183, age: 58, sex: 'male', activityLevel: 'moderate', goal: 'maintain', dailyCalorieTarget: 2400, proteinTarget: 150, carbsTarget: 250, fatTarget: 70 },
+  diary: [{ id: 'a', date: '2026-12-20', timestamp: 5, mealType: 'lunch', foodName: 'Reis', portion: 200, unit: 'g', calories: 260, protein: 5, carbs: 56, fat: 1 }, { id: 'b', date: 'kaputt' }],
+  favorites: [{ id: 'f', name: 'Skyr', calories: 63, protein: 11, carbs: 4, fat: .2 }], customFoods: [{ id: 'c', name: 'Gulasch', calories: 120, protein: 9, carbs: 5, fat: 6, unit: 'g', serving: 350, recipe: { portions: 4, ingredients: [{ name: 'Rind', grams: 800, calories: 150, protein: 21, carbs: 0, fat: 7 }] } }] }), U);
+a.deepEqual(kt.saetze.map(s => s.typ), ['profil', 'essen', 'lebensmittel', 'favorit']); a.equal(kt.saetze[1].mahl, 'mittag'); a.equal(kt.saetze[2].food.rezept.zutaten[0].menge, 800); a.equal(kt.saetze[2].food.portion, 350);
+a.ok(K.leseDatei('quatsch', U).fehler); a.ok(K.leseDatei('{"days":[]}', U).fehler);
+// Schätzung, Rezept
+a.equal(K.leseSchaetzung('{"art":"schaetzung","werte":[{"id":"1","kcal":"650","e":35},{"id":"2"}]}').length, 1); a.equal(K.leseSchaetzung('{}'), null);
+a.equal(K.rezeptWerte('G', 4, [{ menge: 800, calories: 150, protein: 21, carbs: 0, fat: 7 }, { menge: 400, calories: 30, protein: 1, carbs: 6, fat: 0 }]).calories, 110);
+// Trainerpläne: höchstens 90 Minuten, alle Übungen vorhanden
+const P = new Function('SEITEN', 'BLAETTER', 'document', 'FELD', 'tun', fs.readFileSync('js/plaene.js', 'utf8') + ';return {PLAN_A,PLAN_B,VORSCHLAG}')({}, {}, { addEventListener() {} }, {}, {});
+for (const [name, u] of Object.entries(P)) { a.ok(u.every(y => UEB[y.id]), name); a.ok(K.minuten(u, UEB) <= 90); console.log(name, K.minuten(u, UEB), 'Minuten'); }
+console.log('Alle Tests bestanden');

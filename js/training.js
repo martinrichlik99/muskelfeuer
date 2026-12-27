@@ -1,0 +1,142 @@
+// Training: Einheit führen, Übung tauschen, Verlauf
+const uhrText = () => { const s = Math.max(0, Math.ceil((laufend.pauseBis - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const sichereLauf = () => setzeSonst('laufend', laufend).catch(() => {});
+const akt = () => laufend.u[laufend.i];
+let ton, wach;
+
+function eintrag(x) {
+  const v = vorschlag(x, UEB[x.id], sitzungen(x.id));
+  return { id: x.id, s: x.s, von: x.von, bis: x.bis, kg: v.saetze[0]?.kg ?? v.kg, wdh: v.saetze[0]?.wdh ?? v.wdh, vor: v.saetze, grund: v.grund, fertig: [] };
+}
+async function bleibWach() { try { wach = laufend && zustand.seite === 'training' ? await navigator.wakeLock?.request('screen') : (wach?.release(), null); } catch { /* Akku schwach: Bildschirm darf ausgehen */ } }
+
+SEITEN.training = () => laufend ? einheit() : ohneEinheit();
+
+function ohneEinheit() {
+  const p = naechsterPlan(), t = [...liste('training')].sort((a, b) => b.start - a.start);
+  return `<div class="stapel" style="max-width:760px"><h1>Training</h1>
+  ${p ? `<button class="knopf" data-a="starte" data-w="${esc(p.id)}">${esc(p.name)} starten</button>` : ''}
+  <button class="knopf zweit" data-a="seite" data-w="plaene">Anderen Plan wählen</button>
+  <div class="block"><h2>Bisher gemacht</h2>${t.map(x => `<button class="posten" data-a="einheit" data-w="${esc(x.id)}"><span><strong>${esc(x.name)}</strong><small>${datumText(x.datum, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</small></span><span class="leise klein zahl">${mehrzahl(satzZahl(x.u), 'Satz', 'Sätze')}${x.dauer ? `<br>${Math.round(x.dauer / 60)} Min.` : ''}</span></button>`).join('') || '<p class="leise" style="margin-top:10px">Nach dem ersten Training steht es hier.</p>'}</div></div>`;
+}
+
+function einheit() {
+  const x = akt(), e = UEB[x.id], alle = x.fertig.length >= x.s, k = laufend.korr, offen = laufend.u.some(y => y.fertig.length < y.s && y !== x);
+  return `<div class="training">
+  <div class="liste"><h2 style="padding:0 14px 10px">${esc(laufend.name)}</h2>${laufend.u.map((y, i) => `<button data-a="gehe" data-w="${i}" class="${y.fertig.length >= y.s ? 'voll' : ''}" ${i === laufend.i ? 'aria-current="step"' : ''}>${esc(UEB[y.id].n)}<small>${y.fertig.length} von ${y.s} Sätzen</small></button>`).join('')}</div>
+  <div class="uebkopf"><div><p class="leise klein">Übung ${laufend.i + 1} von ${laufend.u.length}</p><h1>${esc(e.n)}</h1></div><button class="knopf zweit" style="width:auto" data-a="beenden">Beenden</button></div>
+  <div class="neben"><button class="bild" data-a="info" data-w="${esc(x.id)}" aria-label="So geht ${esc(e.n)}">${bild(e, 0)}${ohneBild(e) ? '' : bild(e, 1)}</button>${koerper()}</div>
+  <div class="saetze zahl">${Array.from({ length: Math.max(x.s, x.fertig.length) }, (_, i) => x.fertig[i] ? `<button class="fertig ${k === i ? 'korr' : ''}" data-a="korrigiere" data-w="${i}" aria-label="Satz ${i + 1} ändern, ${satzText(x.fertig[i])}">${kg(x.fertig[i].kg)} × ${x.fertig[i].wdh}</button>` : `<span class="${i === x.fertig.length ? 'jetzt' : ''}">Satz ${i + 1}</span>`).join('')}</div>
+  <div class="stell"><div><label class="leise klein" for="kg">${e.hilfe ? "Kilo Unterstützung" : "Kilo"}</label><input id="kg" inputmode="decimal" autocomplete="off" data-tippt="satzKg" value="${kg(x.kg)}"><div class="pm"><button data-a="kg" data-w="-1" aria-label="Weniger Kilo">−</button><button data-a="kg" data-w="1" aria-label="Mehr Kilo">+</button></div></div>
+  <div><label class="leise klein" for="wdh">Wdh., Ziel ${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`}</label><input id="wdh" inputmode="numeric" autocomplete="off" data-tippt="satzWdh" value="${x.wdh}"><div class="pm"><button data-a="wdh" data-w="-1" aria-label="Eine Wiederholung weniger">−</button><button data-a="wdh" data-w="1" aria-label="Eine Wiederholung mehr">+</button></div></div></div>
+  <p class="leise klein">${esc(x.grund)}</p>
+  ${laufend.pauseBis > Date.now() ? `<div class="pause"><span>Pause <span class="zahl" id="uhr">${uhrText()}</span></span><button data-a="weiter">Pause beenden</button></div>` : ''}
+  ${k != null ? `<button class="knopf" data-a="satz">Satz ${k + 1} ändern</button><button class="knopf zweit" data-a="satzweg">Satz ${k + 1} löschen</button>`
+    : alle ? `<button class="knopf" data-a="${offen ? 'naechste' : 'beenden'}">${offen ? 'Nächste Übung' : 'Training abschließen'}</button>` : `<button class="knopf" data-a="satz">Satz ${x.fertig.length + 1} fertig</button>`}
+  <div class="zwei">${alle ? '<button class="knopf zweit" data-a="satz">Satz anhängen</button>' : '<button class="knopf zweit" data-a="tausch">Übung tauschen</button>'}<button class="knopf zweit" data-a="naechste">${alle ? 'Weiter' : 'Später machen'}</button></div>
+  </div>`;
+}
+
+BLAETTER.tausch = b => {
+  const x = akt(), m = UEB[x.id].p[0], imPlan = new Set(laufend.u.map(y => y.id)), frei = Object.values(UEB).filter(e => !imPlan.has(e.id) && !['Ausdauer', 'Dehnen'].includes(e.m));
+  const passt = frei.filter(e => e.p.includes(m)); if (passt.length < 4) passt.push(...frei.filter(e => e.h.includes(m) && !passt.includes(e)));
+  const plan = e => plaene().find(p => p.id !== laufend.planId && p.u.some(y => y.id === e.id)), meine = passt.filter(plan), rest = passt.filter(e => !plan(e)).sort((a, c) => !!sitzungen(c.id).length - !!sitzungen(a.id).length);
+  const zeile = e => { const p = plan(e), l = sitzungen(e.id)[0]; return `<button class="ersatz" data-a="nimm" data-w="${esc(e.id)}">${bild(e)}<span><strong>${esc(e.n)}</strong>${l ? `<em class="zahl">${l.saetze.length} × ${besterSatz(l.saetze, e).wdh} mit ${kg(besterSatz(l.saetze, e).kg)} kg${e.hilfe ? ' Hilfe' : ''}</em><br>` : ''}<span class="leise klein">${p ? `aus „${esc(p.name)}“` : l ? 'schon gemacht' : 'Noch nie gemacht'}</span></span></button>`; };
+  return blattHtml('Übung tauschen', `<h2>${esc(UEB[x.id].n)} tauschen</h2>
+  ${hole(laufend.planId) ? `<div class="wahl"><button data-a="dauer" data-w="" aria-pressed="${!b.immer}">Nur heute</button><button data-a="dauer" data-w="1" aria-pressed="${!!b.immer}">Immer im Plan</button></div>` : ''}
+  ${meine.length ? `<h3>Aus deinen anderen Plänen</h3>${meine.map(zeile).join('')}` : ''}
+  ${rest.length ? `<h3>Aus der Bibliothek</h3>${rest.slice(0, 12).map(zeile).join('')}` : ''}
+  <button class="knopf zweit" style="margin-top:18px" data-a="zu">Abbrechen</button>`);
+};
+BLAETTER.info = b => {
+  const e = UEB[b.id], v = sitzungen(b.id).filter(s => s.datum).slice(0, 20).reverse().map(s => ({ datum: s.datum, wert: besterSatz(s.saetze, e).kg })), eigen = ohneBild(e);
+  return blattHtml(e.n, `<h2>${esc(e.n)}</h2><div class="stapel">${eigen ? '' : `<div class="bild">${bild(e, 0, e.n)}${bild(e, 1)}</div>`}
+  <p class="klein"><strong>${e.p.map(m => NAME[m]).join(', ')}</strong>${e.h.length ? `<span class="leise">, hilft mit: ${e.h.map(m => NAME[m]).join(', ')}</span>` : ''}<br><span class="leise">${esc(e.g)}</span></p>
+  ${e.s.length ? `<ol class="schritte">${e.s.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+  <h3 style="margin:0">Dein Verlauf</h3><p class="klein">${zuletzt(b.id)}</p>${v.some(p => p.wert) ? kurve(v, 'kg') : ''}
+  <button class="knopf zweit" data-a="zu">Schließen</button></div>`);
+};
+BLAETTER.beenden = () => {
+  const n = satzZahl(laufend.u), g = laufend.u.reduce((a, x) => a + x.s, 0);
+  return blattHtml('Training beenden', `<h2>${n >= g ? 'Alles geschafft' : `${n} von ${g} Sätzen gemacht`}</h2><div class="stapel">
+  <p class="leise">${n ? 'Gespeichert wird, was du gemacht hast. Fehlende Übungen sind kein Problem.' : 'Du hast noch keinen Satz eingetragen.'}</p>
+  ${n ? '<button class="knopf" data-a="speichere">Training speichern</button>' : ''}
+  <button class="knopf zweit" data-a="zu">Weiter trainieren</button><button class="loesch" data-a="verwirf">Training verwerfen</button></div>`);
+};
+BLAETTER.geschafft = b => { const t = hole(b.id); return blattHtml('Geschafft', `<h2>${esc(t.name)} ist geschafft</h2><div class="stapel">
+  <div class="koerper" style="height:240px">${koerper(deckung(erledigt(t.u), UEB)).replace(/^<div[^>]*>|<\/div>$/g, '')}</div>
+  <p>${mehrzahl(satzZahl(t.u), 'Satz', 'Sätze')} in ${mehrzahl(Math.max(1, Math.round(t.dauer / 60)), 'Minute', 'Minuten')}.</p>
+  ${b.mehr.length ? `<div><strong>Stärker als beim letzten Mal</strong>${b.mehr.map(m => `<p class="dran">${esc(m)}</p>`).join('')}</div>` : ''}
+  <button class="knopf" data-a="seite2">Fertig</button></div>`); };
+BLAETTER.einheit = b => { const t = hole(b.id); return blattHtml(t.name, `<h2>${esc(t.name)}</h2><p class="leise">${datumText(t.datum, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+  ${t.u.map(x => `<div class="posten"><span><strong>${esc(UEB[x.id].n)}</strong><small class="zahl">${x.saetze.map(satzText).join(', ')}</small></span></div>`).join('')}
+  <div class="stapel" style="margin-top:14px"><button class="knopf zweit" data-a="zu">Schließen</button><button class="loesch" data-a="einheitweg" data-w="${esc(t.id)}">Training löschen</button></div>`); };
+
+const beiAkt = f => { f(akt()); sichereLauf(); };
+Object.assign(FELD, {
+  satzKg: v => beiAkt(x => x.kg = Math.min(999, Math.max(0, zahl(v)))),
+  satzWdh: v => beiAkt(x => x.wdh = Math.min(999, Math.max(0, Math.round(zahl(v)))))
+});
+function setzeNaechsten(x) { const v = x.vor[x.fertig.length]; if (v) { x.kg = v.kg; x.wdh = v.wdh; } }
+Object.assign(tun, {
+  starte: w => {
+    zustand.seite = 'training'; oben(); zustand.blatt = null;
+    if (laufend) { if (laufend.planId !== w) melde(`${laufend.name} läuft noch. Beende es zuerst.`); return; }
+    const p = hole(w);
+    if (!p.u.length) { zustand.seite = 'plaene'; return melde('In diesem Plan ist noch keine Übung.'); }
+    laufend = { start: Date.now(), planId: p.id, name: p.name, i: 0, pauseBis: 0, korr: null, u: p.u.map(eintrag) };
+    sichereLauf(); bleibWach();
+  },
+  gehe: w => { laufend.i = +w; laufend.korr = null; sichereLauf(); },
+  kg: w => beiAkt(x => x.kg = Math.max(0, x.kg + w * schritt(UEB[x.id]))),
+  wdh: w => beiAkt(x => x.wdh = Math.max(1, x.wdh + +w)),
+  satz: () => {
+    const x = akt(), e = UEB[x.id];
+    if (!x.kg && !e.hilfe && ['Langhantel', 'Kurzhantel', 'SZ-Stange', 'Kabelzug', 'Maschine', 'Kettlebell'].includes(e.g)) return melde('Stell zuerst das Gewicht ein.');
+    if (x.wdh < 1) return melde('Trag mindestens eine Wiederholung ein.');
+    if (laufend.korr != null) { x.fertig[laufend.korr] = { kg: x.kg, wdh: x.wdh }; laufend.korr = null; setzeNaechsten(x); }
+    else {
+      x.fertig.push({ kg: x.kg, wdh: x.wdh }); setzeNaechsten(x);
+      zustand.puls = [...e.p, ...e.h];
+      laufend.pauseBis = Date.now() + pauseFuer(e) * 1000;
+      ton ||= new AudioContext(); ton.resume();
+    }
+    sichereLauf();
+  },
+  korrigiere: w => beiAkt(x => { if (laufend.korr === +w) { laufend.korr = null; return; } laufend.korr = +w; Object.assign(x, x.fertig[w]); }),
+  satzweg: () => beiAkt(x => { x.fertig.splice(laufend.korr, 1); laufend.korr = null; }),
+  naechste: () => {
+    const n = laufend.u.length;
+    for (let j = 1; j <= n; j++) { const k = (laufend.i + j) % n; if (laufend.u[k].fertig.length < laufend.u[k].s) { laufend.i = k; break; } }
+    laufend.korr = null; laufend.pauseBis = 0; oben(); sichereLauf();
+  },
+  weiter: () => { laufend.pauseBis = 0; sichereLauf(); },
+  tausch: () => zeige('tausch'),
+  dauer: w => { zustand.blatt.immer = !!w; },
+  nimm: w => {
+    const x = akt(), p = hole(laufend.planId);
+    if (zustand.blatt.immer && p) setze({ ...p, u: p.u.map(y => y.id === x.id ? { ...y, id: w } : y) });
+    const neu = eintrag({ ...x, id: w });
+    if (x.fertig.length) { x.s = x.fertig.length; neu.s = Math.max(1, neu.s - x.fertig.length); laufend.u.splice(++laufend.i, 0, neu); } else laufend.u[laufend.i] = neu;
+    laufend.pauseBis = 0; zustand.blatt = null; sichereLauf();
+  },
+  info: w => zeige('info', { id: w }),
+  beenden: () => zeige('beenden'),
+  verwirf: () => { const alt = laufend; laufend = null; sichereLauf(); zustand.blatt = null; bleibWach(); melde('Training verworfen', () => { laufend = alt; sichereLauf(); }); },
+  speichere: () => {
+    const u = laufend.u.filter(x => x.fertig.length).map(x => ({ id: x.id, saetze: x.fertig, plan: x.s, von: x.von, bis: x.bis }));
+    const mehr = u.flatMap(x => { const l = sitzungen(x.id)[0]; if (!l) return []; const e = UEB[x.id], a = besterSatz(l.saetze, e), b = besterSatz(x.saetze, e); return (e.hilfe ? b.kg < a.kg : b.kg > a.kg) || (b.kg === a.kg && b.wdh > a.wdh) ? [`${UEB[x.id].n}: ${satzText(b)}`] : []; });
+    const t = setze({ id: neueId(), typ: 'training', datum: isoTag(new Date(laufend.start)), start: laufend.start, dauer: Math.round((Date.now() - laufend.start) / 1000), planId: laufend.planId, name: laufend.name, geplant: laufend.u.reduce((a, x) => a + x.s, 0), u });
+    laufend = null; sichereLauf(); bleibWach(); zeige('geschafft', { id: t.id, mehr });
+  },
+  seite2: () => { zustand.blatt = null; zustand.seite = 'heute'; oben(); },
+  einheit: w => zeige('einheit', { id: w }),
+  einheitweg: w => { const alt = loesche(w); zustand.blatt = null; melde('Training gelöscht', () => setze(alt)); }
+});
+setInterval(() => {
+  if (!laufend?.pauseBis) return;
+  if (Date.now() < laufend.pauseBis) { const el = document.getElementById('uhr'); if (el) el.textContent = uhrText(); return; }
+  laufend.pauseBis = 0; sichereLauf();
+  if (ton) [0, .25].forEach(t => { const o = ton.createOscillator(), g = ton.createGain(); o.frequency.value = 880; g.gain.value = .2; o.connect(g).connect(ton.destination); o.start(ton.currentTime + t); o.stop(ton.currentTime + t + .15); });
+  document.querySelector('.pause')?.remove();
+}, 500);
