@@ -40,7 +40,7 @@ function vorschlag(x, e, sitzungen) {
   if (alle && max > 0 && e.hilfe) return { saetze: [], kg: Math.max(0, max - schritt(e)), wdh: x.von, grund: `Letztes Mal überall ${x.bis} oder mehr geschafft, heute ${String(schritt(e)).replace('.', ',')} kg weniger Unterstützung.` };
   if (alle && max > 0) return { saetze: [], kg: max + schritt(e), wdh: x.von, grund: `Letztes Mal überall ${x.bis} oder mehr geschafft, heute ${String(schritt(e)).replace('.', ',')} kg mehr.` };
   const verfehlt = s => s.saetze.length < s.plan || s.saetze.some(y => y.wdh < s.von);
-  if (!e.hilfe && max > 0 && sitzungen.length >= 3 && sitzungen.slice(0, 3).every(s => verfehlt(s) && Math.max(...s.saetze.map(y => y.kg)) >= max))
+  if (!e.hilfe && max > 0 && sitzungen.length >= 3 && sitzungen.slice(0, 3).every(s => verfehlt(s) && Math.max(...s.saetze.map(y => y.kg)) === max)) // gleiches Gewicht, sonst zählen Versuche vor der Entlastung mit
     return { saetze: [], kg: Math.round(max * .9 * 2) / 2, wdh: x.von, grund: 'Dreimal nicht geschafft. Heute 10 Prozent leichter, dafür sauber.' };
   return { ...gleich, grund: alle ? 'Alle Wiederholungen geschafft. Versuch eine mehr.' : `Ziel sind ${x.bis} Wiederholungen in jedem Satz.` };
 }

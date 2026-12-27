@@ -1,5 +1,5 @@
 // Gerüst: Zustand, Zeichnen, Klicks, Blätter, Startseite
-const VERSION = '0.5';
+const VERSION = '0.5.1';
 const IMG = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const zustand = { seite: 'heute', tag: isoTag(), blatt: null, puls: [], meldung: null };
 const tun = {}, BLAETTER = {}, SEITEN = {}, DATEI = {}, FELD = {};
@@ -94,8 +94,17 @@ const ICON = { plaene: '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>'
 const TITEL = { heute: 'Heute', training: 'Training', plaene: 'Pläne', essen: 'Essen', ich: 'Ich' };
 const blattHtml = (titel, inhalt, klasse = '') => `<div class="schleier" data-a="zu"><div class="blatt ${klasse}" role="dialog" aria-modal="true" aria-label="${esc(titel)}" tabindex="-1">${inhalt}</div></div>`;
 let gezeichnet = '', blattVorher = null;
+// Solange die Maustaste (oder der Finger) gedrückt ist, nicht neu zeichnen: sonst verschwindet der Knopf vor dem Loslassen und der Klick geht verloren
+let gedrueckt = false, malOffen = false;
+const losgelassen = () => { gedrueckt = false; if (malOffen) setTimeout(() => { if (malOffen) male(); }); };
+// Auswahllisten verschlucken das Loslassen
+document.addEventListener('mousedown', e => { gedrueckt = e.button === 0 && !e.target.closest('select'); }, true);
+['mouseup', 'dragend', 'contextmenu'].forEach(a => document.addEventListener(a, losgelassen, true));
+addEventListener('blur', losgelassen);
 
 function male() {
+  if (gedrueckt) { malOffen = true; return; }
+  malOffen = false;
   const app = document.getElementById('app'), akt = document.activeElement, alt = { ...akt?.dataset }, id = akt?.id;
   const rolle = document.querySelector('main')?.scrollTop || 0, rollt = [...document.querySelectorAll('.rollt,.bibliothek,.blatt')].map(x => x.scrollTop);
   berechneWoche();
@@ -109,6 +118,7 @@ function male() {
   else ziel?.focus({ preventScroll: true });
   gezeichnet = zustand.seite; blattVorher = b?.art; zustand.puls = [];
   app.querySelectorAll('[data-foto]').forEach(async i => { const d = await holeFoto(i.dataset.foto); if (d) i.src = d; });
+  bleibWach();
 }
 let meldungUhr;
 function melde(text, zurueck) {

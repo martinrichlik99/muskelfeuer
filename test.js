@@ -7,6 +7,8 @@ a.equal(K.vorschlag(x, e, []).wdh, 5);
 a.deepEqual([K.vorschlag(x, e, [sitz([8, 8, 8])]).kg, K.vorschlag(x, e, [sitz([8, 8, 8])]).wdh], [62.5, 5]);
 a.equal(K.vorschlag(x, e, [sitz([8, 7, 6])]).saetze.length, 3);
 a.equal(K.vorschlag(x, e, [sitz([4, 4, 4]), sitz([4, 4, 4]), sitz([4, 4, 4])]).kg, 54);
+a.equal(K.vorschlag(x, e, [sitz([4, 4, 4], 54), sitz([4, 4, 4]), sitz([4, 4, 4])]).kg, 54, 'Nach der Entlastung wieder drei Versuche');
+a.equal(K.vorschlag(x, e, [sitz([8])]).kg, 60, 'Ein Satz von dreien steigert nicht');
 a.equal(K.vorschlag(x, e, [sitz([8, 8, 8], 0)]).kg, 0);
 // Tageswert
 const p = { kcal: 2000, e: 100 };
