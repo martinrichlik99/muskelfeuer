@@ -319,3 +319,16 @@ main:has(>.bau),main:has(>.heute){scrollbar-gutter:stable}
 .warm [aria-pressed=true]{color:var(--text)}
 .warm [aria-pressed=true] i{background:var(--leise);border-color:var(--leise)}
 .warm [aria-pressed=true] i::after{content:"";width:5px;height:9px;margin-top:-2px;border:solid var(--grund);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+/* Trainingsseite am Handy: alles ohne Rollen sichtbar. Reicht die Höhe nicht, werden zuerst die Bilder kleiner */
+@container (max-width:799px){
+  main:has(>.training){padding-bottom:12px}
+  .training{height:100%;grid-template-rows:auto minmax(96px,158px);align-content:start;gap:11px}
+  .uebkopf h1{font-size:25px}.uebkopf .knopf{min-height:44px}
+  .neben{min-height:0}.neben .koerper{height:auto;min-height:0;padding:9px 4px}
+  .warm{margin:-3px 0 -9px}.warm button{min-height:40px}
+  .saetze span,.saetze button{padding-block:7px}
+  .stell>div{padding:9px 12px 11px}.stell input{font-size:38px}.stell .pm{margin-top:3px}.stell button{min-height:44px}
+  .training>p{line-height:1.35}
+  .pause{padding:5px 5px 5px 18px}
+  .training>.knopf{min-height:52px}.zwei .knopf{min-height:46px}
+}
