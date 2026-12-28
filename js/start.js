@@ -7,6 +7,23 @@
   const fotos = await warte(db.transaction('fotos').objectStore('fotos').getAllKeys());
   fotos.filter(id => !hole(id)?.offen).forEach(loescheFoto);
 })();
+// iPhone-Fehler in Apps vom Startbildschirm: Nach der ersten Tastatur bleibt die Seite um die Höhe der Statusleiste zu kurz,
+// unter der Leiste klafft ein Streifen. Einmal aus- und einblenden lässt iOS neu messen.
+if (navigator.standalone) {
+  let faellig = true, uhr;
+  const tippt = () => document.activeElement?.matches('input,select,textarea');
+  const pruefe = () => {
+    if (!faellig || tippt() || document.hidden || document.getElementById('video') || innerWidth !== screen.width || innerHeight >= screen.height - 4) return;
+    faellig = false; // nur ein Versuch je Tastatur
+    const rollt = [...document.querySelectorAll('main,.blatt,.rollt,.bibliothek')].map(x => [x, x.scrollTop]);
+    document.body.style.display = 'none'; void document.body.offsetHeight; document.body.style.display = '';
+    rollt.forEach(([x, y]) => { x.scrollTop = y; });
+  };
+  const bald = () => { clearTimeout(uhr); uhr = setTimeout(pruefe, 200); };
+  document.addEventListener('focusin', () => { if (tippt()) faellig = true; });
+  document.addEventListener('focusout', bald); document.addEventListener('click', bald); document.addEventListener('visibilitychange', bald);
+  visualViewport?.addEventListener('resize', bald); bald();
+}
 let heuteWar = isoTag();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;

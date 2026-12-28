@@ -10,6 +10,10 @@ a.equal(K.vorschlag(x, e, [sitz([4, 4, 4]), sitz([4, 4, 4]), sitz([4, 4, 4])]).k
 a.equal(K.vorschlag(x, e, [sitz([4, 4, 4], 54), sitz([4, 4, 4]), sitz([4, 4, 4])]).kg, 54, 'Nach der Entlastung wieder drei Versuche');
 a.equal(K.vorschlag(x, e, [sitz([8])]).kg, 60, 'Ein Satz von dreien steigert nicht');
 a.equal(K.vorschlag(x, e, [sitz([8, 8, 8], 0)]).kg, 0);
+// Aufwärmsätze: höchstens drei, immer leichter als der Arbeitssatz
+a.deepEqual(K.aufwaermsaetze(e, 60), [{ kg: 25, wdh: 8 }, { kg: 35, wdh: 5 }, { kg: 47.5, wdh: 3 }]);
+a.deepEqual(K.aufwaermsaetze(e, 20), []); a.equal(K.aufwaermsaetze(e, 0)[0].kg, 0); a.equal(K.aufwaermsaetze(UEB.Triceps_Pushdown, 30).length, 1);
+for (const u of Object.values(UEB)) for (let k = 0; k <= 200; k += 2.5) { const l = K.aufwaermsaetze(u, k); a.ok(l.length <= 3 && l.every(s => !k || s.kg < k), u.id + k); }
 // Tageswert
 const p = { kcal: 2000, e: 100 };
 a.equal(K.tageswert({ training: null, kcal: 0, e: 0 }, p), null);
