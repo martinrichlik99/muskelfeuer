@@ -2,6 +2,12 @@
 const wahlFeld = (id, titel, o) => `<label class="feld">${titel}<select data-wechsel="profil" data-feld="${id}">${Object.entries(o).map(([k, t]) => `<option value="${k}" ${profil[id] === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const zahlFeld = (id, titel) => `<label class="feld">${titel}<input id="p-${id}" inputmode="decimal" autocomplete="off" data-wechsel="profil" data-feld="${id}" value="${kg(profil[id]).replace(/\./g, '')}"></label>`;
 
+// Maße für die Fehlersuche an der unteren Leiste
+function anzeige() {
+  const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)'; document.body.append(p);
+  const c = getComputedStyle(p), t = `${innerWidth} × ${innerHeight} von ${screen.height}, Rand ${parseFloat(c.paddingTop)} und ${parseFloat(c.paddingBottom)}`; p.remove(); return t;
+}
+
 SEITEN.ich = () => {
   const g = liste('gewicht').sort((a, b) => a.datum.localeCompare(b.datum));
   return `<div class="stapel ich"><h1 class="breit">Profil und Daten</h1>
@@ -20,7 +26,7 @@ SEITEN.ich = () => {
    <button class="knopf zweit" data-a="exportiere">Sicherung speichern</button>
    <label class="knopf zweit datei">Sicherung laden<input type="file" accept=".json,application/json" data-datei="import"></label>
    <button class="knopf zweit" data-a="staende">Früheren Tag zurückholen</button></div>
-  <p class="leise klein breit">Version ${VERSION}. Übungsbilder: free-exercise-db (Unlicense). Lebensmittel: BLS 4.0, Max Rubner-Institut (CC BY 4.0), Schweizer Nährwertdatenbank (BLV), Open Food Facts (ODbL).</p></div>`;
+  <p class="leise klein breit">Version ${VERSION}, Anzeige ${anzeige()}. Übungsbilder: free-exercise-db (Unlicense). Lebensmittel: BLS 4.0, Max Rubner-Institut (CC BY 4.0), Schweizer Nährwertdatenbank (BLV), Open Food Facts (ODbL).</p></div>`;
 };
 
 const ARTEN = { plan: ['Plan', 'Pläne'], training: ['Training', 'Trainings'], letzte: ['Übung mit letztem Gewicht', 'Übungen mit letztem Gewicht'], gewicht: ['Gewichtseintrag', 'Gewichtseinträge'], essen: ['Tagebucheintrag', 'Tagebucheinträge'], lebensmittel: ['eigenes Lebensmittel oder Rezept', 'eigene Lebensmittel und Rezepte'], favorit: ['Favorit', 'Favoriten'] };

@@ -11,6 +11,12 @@ a.equal(K.vorschlag(x, e, [sitz([4, 4, 4], 54), sitz([4, 4, 4]), sitz([4, 4, 4])
 a.equal(K.vorschlag(x, e, [sitz([8])]).kg, 60, 'Ein Satz von dreien steigert nicht');
 a.equal(K.vorschlag(x, e, [sitz([8, 8, 8], 0)]).kg, 0);
 // Aufwärmsätze: höchstens drei, immer leichter als der Arbeitssatz
+{ // Open Food Facts: altes und neues Format, Getränke in ml, fehlende Kalorien sind nicht 0
+  const bier = K.ausOFF({ code: 1, product_name: 'Puntigamer', brands: 'Puntigamer', quantity: '0,5 l', product_quantity: '500', product_quantity_unit: 'ml', categories_tags: ['en:beverages', 'en:beers'] });
+  a.deepEqual([bier.name, bier.calories, bier.unit, bier.portion, bier.aehnlich], ['Puntigamer', null, 'ml', 500, 'Bier (5%)']);
+  a.equal(K.ausOFF({ code: 1, nutriments: { 'energy-kcal_100g': 0 } }).calories, 0); a.equal(K.ausOFF({ code: 1, nutriments: { energy_100g: 180 } }).calories, 43);
+  const neu = K.ausOFF({ code: 1, product_name: 'Skyr', quantity: '450 g', nutrition: { aggregated_set: { per: '100g', nutrients: { 'energy-kcal': { value: 63 }, proteins: { value: 11 } } } } }); a.deepEqual([neu.calories, neu.protein, neu.unit, neu.portion], [63, 11, 'g', 100]);
+}
 a.deepEqual(K.aufwaermsaetze(e, 60), [{ kg: 25, wdh: 8 }, { kg: 35, wdh: 5 }, { kg: 47.5, wdh: 3 }]);
 a.deepEqual(K.aufwaermsaetze(e, 20), [{ kg: 0, wdh: 8 }, { kg: 0, wdh: 5 }]); a.equal(K.aufwaermsaetze(e, 0)[0].kg, 0); a.deepEqual(K.aufwaermsaetze(UEB.Triceps_Pushdown, 30), [{ kg: 15, wdh: 10 }, { kg: 22.5, wdh: 5 }]);
 for (const u of Object.values(UEB)) for (let k = 0; k <= 200; k += 2.5) { const l = K.aufwaermsaetze(u, k); a.ok(l.length >= 2 && l.length <= 3 && l.every(s => !k || s.kg < k), u.id + k); }

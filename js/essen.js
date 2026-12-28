@@ -62,14 +62,14 @@ function foodListe(b) {
   return gefunden.map((f, i) => `<button class="posten" data-a="waehle" data-w="${i}"><span><strong>${esc(f.name)}</strong><small>${f.rezept ? 'Rezept, ' : ''}${kg(f.calories)} kcal je ${f.unit === 'piece' ? 'Stück' : `100 ${f.unit}`}, ${kg(f.protein)} g Eiweiß</small></span></button>`).join('') + (gefunden.length ? '' : `<p class="leise" style="padding:14px 0">${t ? 'Nichts gefunden.' : { favoriten: 'Noch keine Favoriten. Tippe beim Eintragen auf „Als Favorit merken“.', eigene: 'Noch keine eigenen Lebensmittel oder Rezepte.' }[b.reiter] || 'Hier steht, was du zuletzt gegessen hast.'}</p>`)
     + (t && !b.zutat ? `<div class="stapel" style="margin-top:14px"><button class="knopf zweit" data-a="netzsuche">Fertigprodukte im Netz suchen</button>${netz.text ? `<p class="leise klein">${esc(netz.text)}</p>` : ''}</div>` : '');
 }
-BLAETTER.sucheEssen = b => blattHtml('Essen suchen', `<h2>${b.zutat ? 'Zutat wählen' : 'Essen eintragen'}</h2><input class="suche" style="margin:0;flex:none" id="foodsuche" type="search" data-tippt="foodSuche" placeholder="Zum Beispiel Skyr" aria-label="Lebensmittel suchen" value="${esc(b.q)}">
+BLAETTER.sucheEssen = b => blattHtml('Essen suchen', `<h2>${b.zutat ? 'Zutat wählen' : b.fuer ? 'Ähnliches wählen' : 'Essen eintragen'}</h2><input class="suche" style="margin:0;flex:none" id="foodsuche" type="search" data-tippt="foodSuche" placeholder="Zum Beispiel Skyr" aria-label="Lebensmittel suchen" value="${esc(b.q)}">
  <div class="chips">${[['zuletzt', 'Zuletzt'], ['favoriten', 'Favoriten'], ['eigene', 'Eigene']].map(([k, t]) => `<button data-a="reiter" data-w="${k}" aria-pressed="${!b.q && b.reiter === k}">${t}</button>`).join('')}</div>
  <div class="rollt" id="foodliste">${foodListe(b)}</div>
- ${b.zutat ? '<button class="knopf zweit" data-a="zumRezept">Zurück zum Rezept</button>' : '<div class="zwei" style="flex:none"><button class="knopf zweit" data-a="neuesFood">Selbst anlegen</button><button class="knopf zweit" data-a="neuesRezept">Neues Rezept</button></div><button class="knopf zweit" data-a="zu">Schließen</button>'}`, 'hoch');
+ ${b.zutat ? '<button class="knopf zweit" data-a="zumRezept">Zurück zum Rezept</button>' : b.fuer ? '<button class="knopf zweit" data-a="zumFood">Zurück</button>' : '<div class="zwei" style="flex:none"><button class="knopf zweit" data-a="neuesFood">Selbst anlegen</button><button class="knopf zweit" data-a="neuesRezept">Neues Rezept</button></div><button class="knopf zweit" data-a="zu">Schließen</button>'}`, 'hoch');
 
 // ---------- Portion ----------
 BLAETTER.portion = b => {
-  const f = b.food, w = naehrwerte(f, zahl(b.menge)), fav = hole('fav:' + f.id), stufen = f.unit === 'piece' ? [1, 2, 3] : [...new Set([f.portion, 50, 100, 150, 200, 250])].filter(Boolean).slice(0, 6);
+  const f = b.food, w = naehrwerte(f, zahl(b.menge)), fav = hole('fav:' + f.id), stufen = f.unit === 'piece' ? [1, 2, 3] : [...new Set(f.unit === 'ml' ? [f.portion, 125, 200, 250, 330, 500] : [f.portion, 50, 100, 150, 200, 250])].filter(Boolean).slice(0, 6);
   return blattHtml(f.name, `<h2>${esc(f.name)}</h2><div class="stapel">
   ${feld('menge', f.unit === 'piece' ? 'Stück' : `Menge in ${f.unit === 'ml' ? 'Milliliter' : 'Gramm'}`, b.menge)}
   <div class="chips">${stufen.map(n => `<button data-a="menge" data-w="${n}">${kg(n)}${f.unit === 'piece' ? '' : ' ' + f.unit}</button>`).join('')}</div>
@@ -85,11 +85,12 @@ const naehrHtml = w => `<b class="zahl gross">${kg(w.kcal)}</b> kcal<p class="le
 const portion = (food, mehr = {}) => zeige('portion', { food, menge: food.portion || 100, mahl: jetztMahl(), ...mehr });
 
 BLAETTER.food = b => blattHtml('Eigenes Lebensmittel', `<h2>${b.satz ? 'Lebensmittel bearbeiten' : 'Eigenes Lebensmittel'}</h2><div class="stapel">
- ${b.barcode && !b.satz ? '<p class="leise klein">Dieses Produkt ist noch nicht bekannt. Einmal eintragen, dann findet es der Barcode beim nächsten Mal.</p>' : ''}
+ ${b.barcode && !b.satz ? `<p class="leise klein">${b.vorlage ? `Vorausgefüllt mit den Werten von „${esc(b.vorlage)}“. Vergleiche sie mit der Packung.` : `${b.name ? 'Zu diesem Produkt stehen im Netz keine Kalorien.' : 'Dieses Produkt ist noch nicht bekannt.'} Trag sie von der Packung ein oder nimm die Werte von etwas Ähnlichem.`} Beim nächsten Mal findet es der Barcode.</p>` : ''}
  ${feld('name', 'Name', b.name, '')}
  <label class="feld">Werte gelten für<select data-wechsel="einheit"><option value="g" ${b.unit === 'g' ? 'selected' : ''}>100 Gramm</option><option value="ml" ${b.unit === 'ml' ? 'selected' : ''}>100 Milliliter</option><option value="piece" ${b.unit === 'piece' ? 'selected' : ''}>1 Stück oder Portion</option></select></label>
  <div class="felder">${feld('calories', 'Kalorien (kcal)', b.calories)}${feld('protein', 'Eiweiß (g)', b.protein)}${feld('carbs', 'Kohlenhydrate (g)', b.carbs)}${feld('fat', 'Fett (g)', b.fat)}</div>
- <button class="knopf" data-a="speichereFood">Speichern</button><button class="knopf zweit" data-a="zu">Abbrechen</button>${b.satz ? '<button class="loesch" data-a="foodweg">Löschen</button>' : ''}</div>`);
+ ${b.satz ? '' : '<button class="knopf zweit" data-a="aehnliches">Werte von etwas Ähnlichem nehmen</button>'}
+ <button class="knopf" data-a="speichereFood">${b.satz ? 'Speichern' : 'Weiter zur Menge'}</button><button class="knopf zweit" data-a="zu">Abbrechen</button>${b.satz ? '<button class="loesch" data-a="foodweg">Löschen</button>' : ''}</div>`);
 BLAETTER.rezept = b => {
   const ok = b.zutaten.some(z => z.menge > 0), w = ok && rezeptWerte(b.name, Math.max(1, zahl(b.portionen)), b.zutaten.filter(z => z.menge > 0));
   return blattHtml('Rezept', `<h2>${b.satz ? 'Rezept bearbeiten' : 'Neues Rezept'}</h2><div class="stapel">${feld('name', 'Name', b.name, '')}${feld('portionen', 'Portionen', b.portionen, 'numeric')}
@@ -134,11 +135,8 @@ Object.assign(DATEI, {
 });
 
 // ---------- Barcode ----------
-const OFF_FELDER = 'code,product_name,product_name_de,brands,nutriments,serving_quantity';
-function ausOFF(p) {
-  const n = p.nutriments || {}, z = x => r1(zahl(x)), marke = p.brands?.split(',')[0];
-  return { id: String(p.code), name: (p.product_name_de || p.product_name || 'Produkt ohne Namen') + (marke ? ` (${marke})` : ''), calories: z(n['energy-kcal_100g']) || Math.round(zahl(n.energy_100g) / 4.184), protein: z(n.proteins_100g), carbs: z(n.carbohydrates_100g), fat: z(n.fat_100g), portion: z(p.serving_quantity) || 100, unit: 'g', barcode: String(p.code) };
-}
+const OFF_FELDER = 'code,product_name,product_name_de,brands,nutriments,nutrition,quantity,product_quantity,product_quantity_unit,serving_quantity,serving_quantity_unit,categories_tags';
+const wieVorlage = f => ({ vorlage: f.name, unit: f.unit, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat });
 async function ausBarcode(code) {
   const da = [...liste('lebensmittel'), ...liste('favorit')].find(x => x.food.barcode === code);
   if (da) return portion(da.typ === 'lebensmittel' ? { ...da.food, satz: da.id } : da.food);
@@ -146,7 +144,10 @@ async function ausBarcode(code) {
     const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FELDER}`);
     if (!r.ok && r.status !== 404) throw 0;
     const d = await r.json(), f = d.status === 1 && ausOFF({ ...d.product, code });
-    f && f.calories ? portion(f) : zeige('food', { barcode: code, unit: 'g', name: f ? f.name : '' });
+    if (f && f.calories !== null) { const { aehnlich: _, ...food } = f; return portion(food); }
+    if (!f) return zeige('food', { barcode: code, unit: 'g', name: '' });
+    const v = f.aehnlich && FoodsDE.search(f.aehnlich.toLowerCase()).find(y => y.name === f.aehnlich);
+    zeige('food', { barcode: code, unit: f.unit, name: f.name, portion: f.portion, ...(v ? wieVorlage(v) : { protein: f.protein || '', carbs: f.carbs || '', fat: f.fat || '' }) });
   } catch { zustand.blatt = null; melde('Keine Verbindung. Versuch den Barcode später noch einmal.'); }
 }
 let leser;
@@ -185,6 +186,7 @@ Object.assign(tun, {
   reiter: w => { zustand.blatt.reiter = w; zustand.blatt.q = ''; },
   waehle: w => {
     const f = gefunden[w], b = zustand.blatt;
+    if (b.fuer) { zustand.blatt = { ...b.fuer, ...wieVorlage(f) }; return; }
     if (!b.zutat) return portion(f);
     if (f.unit === 'piece') return melde('Zutaten brauchen Werte je 100 Gramm.');
     b.zutat.zutaten.push({ name: f.name, menge: f.portion || 100, calories: f.calories, protein: f.protein, carbs: f.carbs, fat: f.fat }); zustand.blatt = b.zutat;
@@ -194,7 +196,7 @@ Object.assign(tun, {
     try {
       const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(t)}&search_simple=1&action=process&json=1&page_size=20&fields=${OFF_FELDER}`);
       if (!r.ok) throw 0;
-      const l = (await r.json()).products.map(ausOFF).filter(f => f.calories > 0); netz = { begriff: t, l, text: l.length ? `${mehrzahl(l.length, 'Produkt', 'Produkte')} aus Open Food Facts, siehe Ende der Liste.` : 'Auch im Netz nichts gefunden.' };
+      const l = (await r.json()).products.map(ausOFF).filter(f => f.calories !== null).map(({ aehnlich: _, ...f }) => f); netz = { begriff: t, l, text: l.length ? `${mehrzahl(l.length, 'Produkt', 'Produkte')} aus Open Food Facts, siehe Ende der Liste.` : 'Auch im Netz nichts gefunden.' };
     } catch { netz.text = 'Die Datenbank antwortet gerade nicht. Versuch es in einer Minute noch einmal.'; }
     if (zustand.blatt?.art === 'sucheEssen') male();
   },
@@ -209,10 +211,12 @@ Object.assign(tun, {
   essenweg: () => { const x = hole(zustand.blatt.id); essenWegMitZurueck(x); },
   favorit: () => { const { satz: _, ...food } = zustand.blatt.food, id = 'fav:' + food.id; hole(id) ? loesche(id) : setze({ id, typ: 'favorit', food }); },
   neuesFood: () => zeige('food', { name: zustand.blatt.q, unit: 'g' }),
+  aehnliches: () => zeige('sucheEssen', { q: '', reiter: 'zuletzt', fuer: zustand.blatt }),
+  zumFood: () => { zustand.blatt = zustand.blatt.fuer; },
   foodAuf: () => { const f = zustand.blatt.food; f.rezept ? zeige('rezept', { satz: f.satz, name: f.name, ...structuredClone(f.rezept) }) : zeige('food', { ...f }); },
   speichereFood: () => {
     const b = zustand.blatt, name = String(b.name || '').trim(), w = blattWerte(b, ['calories', 'protein', 'carbs', 'fat']);
-    if (!name || !w.calories) return melde('Name und Kalorien fehlen noch.');
+    if (!name || String(b.calories ?? '').trim() === '') return melde('Name und Kalorien fehlen noch.');
     const id = b.satz || 'lm:' + neueId(), food = { id: hole(id)?.food.id || id, name, unit: b.unit, portion: b.portion && b.unit !== 'piece' ? b.portion : b.unit === 'piece' ? 1 : 100, ...w, ...(b.barcode ? { barcode: b.barcode } : {}) };
     setze({ id, typ: 'lebensmittel', food }); portion({ ...food, satz: id });
   },
