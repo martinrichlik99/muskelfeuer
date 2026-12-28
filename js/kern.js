@@ -150,4 +150,22 @@ function leseSchaetzung(text) {
   return d.werte.filter(w => w.id && zahl(w.kcal) > 0).map(w => ({ id: String(w.id), name: String(w.name || 'Mahlzeit'), menge: zahl(w.menge) || 1, einheit: zahl(w.menge) ? 'g' : 'piece', kcal: Math.round(zahl(w.kcal)), e: r1(zahl(w.e)), k: r1(zahl(w.k)), f: r1(zahl(w.f)), hinweis: String(w.hinweis || '') }));
 }
 
-if (typeof module !== 'undefined') module.exports = { besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
+// Liest Nährwerte aus einer frei formulierten Antwort, z. B. „150 kcal, 19 g Eiweiß, 1 g KH, 8 g Fett“ oder „Eiweiß: 19 g“
+const WERT_WORT = { kcal: 'kcal|kalorien', e: 'eiweiß|eiweiss|proteine?', k: 'kohlenhydraten?|kohlenhydrate|khs?|carbs', f: 'fett' };
+function leseWerte(text) {
+  const t = String(text).replace(/[*_|]/g, ' ').replace(/(\d)[.\u00a0\u202f](\d{3})(?!\d)/g, '$1$2'), Z = '(\\d+(?:[.,]\\d+)?)', ENDE = '(?![a-zäöüß])';
+  const aus = s => {
+    const wortZuerst = new RegExp(`^[^\\d]*(?:${Object.values(WERT_WORT).join('|')})${ENDE}`, 'i').test(s), w = {};
+    for (const [k, wort] of Object.entries(WERT_WORT)) {
+      const davor = new RegExp(`${Z}[ \\t]*(?:g|gramm)?[ \\t]*(?:${wort})${ENDE}`, 'i'), danach = new RegExp(`(?<![a-zäöüß])(?:${wort})${ENDE}[^\\d\\n,;]{0,20}${Z}`, 'i');
+      const m = (wortZuerst ? danach : davor).exec(s) || (wortZuerst ? davor : danach).exec(s);
+      if (m) w[k] = zahl(m[1]);
+    }
+    return w;
+  };
+  // Bei einer Aufstellung zählt die Zeile mit der Summe
+  const summe = t.split('\n').filter(z => /gesamt|summe/i.test(z)).map(aus).find(w => w.kcal && Object.keys(w).length > 1), w = summe || aus(t);
+  return w.kcal ? w : null;
+}
+
+if (typeof module !== 'undefined') module.exports = { leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };

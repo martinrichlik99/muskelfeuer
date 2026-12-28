@@ -48,6 +48,11 @@ a.ok(K.leseDatei('quatsch', U).fehler); a.ok(K.leseDatei('{"days":[]}', U).fehle
 // Schätzung, Rezept
 a.equal(K.leseSchaetzung('{"art":"schaetzung","werte":[{"id":"1","kcal":"650","e":35},{"id":"2"}]}').length, 1); a.equal(K.leseSchaetzung('{}'), null);
 a.equal(K.rezeptWerte('G', 4, [{ menge: 800, calories: 150, protein: 21, carbs: 0, fat: 7 }, { menge: 400, calories: 30, protein: 1, carbs: 6, fat: 0 }]).calories, 110);
+// Antwort von Claude als Text
+const W = { kcal: 150, e: 19, k: 1, f: 8 };
+for (const t of ['150 kcal, 19 g Eiweiß, 1 g KH, 8 g Fett', 'Kalorien: ca. 150 kcal\nEiweiß: 19 g\nKohlenhydrate: 1 g\nFett: 8 g', '**Kalorien** 150 **Eiweiß** 19 **Kohlenhydrate** 1 **Fett** 8', '2 Eiklar mit Schinken: Kalorien: 150 kcal, Protein: 19 g, Kohlenhydrate: 1 g, Fett: 8 g', '| Kalorien | 150 kcal |\n| Eiweiß | 19 g |\n| Kohlenhydrate | 1 g |\n| Fett | 8 g |', 'Käse: 90 kcal, 6 g Eiweiß\nGesamt: 150 kcal, 19 g Eiweiß, 1 g Kohlenhydrate, 8 g Fett'])
+  a.deepEqual(K.leseWerte(t), W, t);
+a.equal(K.leseWerte('1.250 kcal, 40,5 g Eiweiß').kcal, 1250); a.equal(K.leseWerte('1.250 kcal, 40,5 g Eiweiß').e, 40.5); a.equal(K.leseWerte('Das kann ich nicht erkennen.'), null);
 // Trainerpläne: höchstens 90 Minuten, alle Übungen vorhanden
 const P = new Function('SEITEN', 'BLAETTER', 'document', 'FELD', 'tun', fs.readFileSync('js/plaene.js', 'utf8') + ';return {PLAN_A,PLAN_B,VORSCHLAG}')({}, {}, { addEventListener() {} }, {}, {});
 for (const [name, u] of Object.entries(P)) { a.ok(u.every(y => UEB[y.id]), name); a.ok(K.minuten(u, UEB) <= 90); console.log(name, K.minuten(u, UEB), 'Minuten'); }

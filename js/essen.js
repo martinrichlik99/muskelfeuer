@@ -12,8 +12,8 @@ SEITEN.essen = () => {
   <div class="block">${essenKurz(tag)}</div>
   <div class="wege"><label class="foto datei">${breit.matches ? 'Foto hinzufügen' : 'Essen fotografieren'}<input type="file" accept="image/*" data-datei="foto"></label><button data-a="sucheEssen" data-w="zuletzt">Zuletzt</button><button data-a="sucheEssen" data-w="suche">Suchen</button><button data-a="scanne">Barcode</button></div>
   <div class="rechts block"><h2>${heute ? 'Heute gegessen' : 'An diesem Tag gegessen'}</h2>
-  ${l.map(x => `<button class="posten" data-a="${x.offen ? 'schaetzen' : 'eintragAuf'}" data-w="${esc(x.id)}">${x.foto ? `<img data-foto="${esc(x.id)}" alt="">` : ''}<span><strong>${esc(x.offen ? x.notiz || 'Foto ohne Notiz' : x.name)}</strong><small>${MAHLZEITEN[x.mahl]}${x.offen ? '' : `, ${x.einheit === 'piece' && x.menge === 1 ? '' : `${kg(x.menge)} ${EINHEIT[x.einheit]}, `}${kg(x.e)} g Eiweiß`}</small>${x.offen ? '<small class="offen">Noch zu schätzen</small>' : ''}</span>${x.offen ? '' : `<span class="zahl">${x.ca ? 'ca. ' : ''}${kg(x.kcal)} kcal</span>`}</button>`).join('') || '<p class="leise" style="margin-top:10px">Noch nichts eingetragen. Du musst auch nicht.</p>'}
-  ${offen.length ? `<div class="stapel" style="border-top:1px solid var(--linie);padding-top:14px"><button class="knopf" data-a="bereitlegen">${mehrzahl(offen.length, 'Foto', 'Fotos')} für Claude bereitlegen</button><label class="knopf zweit datei">Schätzung einlesen<input type="file" accept=".json,application/json" data-datei="schaetzung"></label><p class="leise klein">Leg die Fotos in den Ordner „Essensfotos“ und bitte Claude um die Schätzung. Du prüfst sie, bevor sie zählt.</p></div>` : ''}
+  ${l.map(x => `<button class="posten" data-a="${x.offen ? 'schaetzen' : 'eintragAuf'}" data-w="${esc(x.id)}">${x.foto ? `<img data-foto="${esc(x.id)}" alt="">` : ''}<span><strong>${esc(x.offen ? x.notiz || 'Foto ohne Notiz' : x.name)}</strong><small>${MAHLZEITEN[x.mahl]}${x.offen ? '' : `, ${x.einheit === 'piece' && x.menge === 1 ? '' : `${kg(x.menge)} ${EINHEIT[x.einheit]}, `}${kg(x.e)} g Eiweiß`}</small>${x.offen ? '<small class="eintragen">Werte eintragen</small>' : ''}</span>${x.offen ? '' : `<span class="zahl">${x.ca ? 'ca. ' : ''}${kg(x.kcal)} kcal</span>`}</button>`).join('') || '<p class="leise" style="margin-top:10px">Noch nichts eingetragen. Du musst auch nicht.</p>'}
+  ${offen.length && breit.matches ? `<div class="stapel" style="border-top:1px solid var(--linie);padding-top:14px"><button class="knopf" data-a="bereitlegen">${mehrzahl(offen.length, 'Foto', 'Fotos')} für Claude bereitlegen</button><label class="knopf zweit datei">Schätzung einlesen<input type="file" accept=".json,application/json" data-datei="schaetzung"></label><p class="leise klein">Für mehrere Fotos auf einmal: Leg sie in den Ordner „Essensfotos“, bitte Claude um die Schätzung und lies dann die Datei schaetzung.json ein. Einzelne Fotos trägst du direkt oben ein.</p></div>` : ''}
   </div></div>`;
 };
 
@@ -78,10 +78,14 @@ BLAETTER.rezept = b => {
 BLAETTER.foto = b => blattHtml('Foto merken', `<h2>Foto merken</h2><div class="stapel"><img class="vorschau" src="${b.daten}" alt="Dein Essen">
  ${feld('notiz', 'Notiz, hilft beim Schätzen', b.notiz, '')}${mahlWahl(b.mahl)}
  <button class="knopf" data-a="speichereFoto">Speichern, später schätzen</button><button class="knopf zweit" data-a="zu">Verwerfen</button></div>`);
-BLAETTER.schaetzen = b => blattHtml('Mahlzeit schätzen', `<h2>Mahlzeit schätzen</h2><div class="stapel"><img class="vorschau" data-foto="${esc(b.id)}" alt="Dein Essen">
+BLAETTER.schaetzen = b => blattHtml('Werte eintragen', `<h2>Werte eintragen</h2><div class="stapel"><img class="vorschau" data-foto="${esc(b.id)}" alt="Dein Essen">
+ ${breit.matches ? '' : `<p class="klein">Du kennst die Werte? Trag sie unten ein. Sonst frag Claude:</p>
+ <button class="knopf zweit" data-a="frageClaude">Foto an Claude schicken</button>`}
+ <label class="feld">Antwort von Claude hier einfügen<textarea id="antwort" rows="2" autocomplete="off" data-tippt="antwort" placeholder="150 kcal, 19 g Eiweiß, 1 g Kohlenhydrate, 8 g Fett">${esc(b.antwort)}</textarea></label>
+ <p class="leise klein" id="antwortstand" role="status">${esc(antwortText(b))}</p>
  ${feld('name', 'Was war es?', b.name, '')}<div class="felder">${feld('kcal', 'Kalorien (kcal)', b.kcal)}${feld('e', 'Eiweiß (g)', b.e)}${feld('k', 'Kohlenhydrate (g)', b.k)}${feld('f', 'Fett (g)', b.f)}</div>
- <p class="leise klein">Selbst eintragen oder warten, bis Claude geschätzt hat.</p>
  <button class="knopf" data-a="speichereSchaetzung">Übernehmen</button><button class="knopf zweit" data-a="zu">Später</button><button class="loesch" data-a="essenweg">Foto löschen</button></div>`);
+const antwortText = b => !b.antwort?.trim() ? 'Die Felder darunter füllen sich dann von selbst.' : leseWerte(b.antwort) ? 'Werte erkannt. Prüfe sie und tippe auf „Übernehmen“.' : 'Darin finde ich keine Kalorien. Trag die Werte unten ein.';
 BLAETTER.geschaetzt = b => blattHtml('Schätzung prüfen', `<h2>Schätzung prüfen</h2><p class="leise klein">Es zählt erst, wenn du übernimmst.</p>
  ${b.werte.map((w, i) => `<div class="posten"><img data-foto="${esc(w.id)}" alt=""><span><strong>${esc(w.name)}</strong><small>ca. ${kg(w.e)} g Eiweiß${w.hinweis ? `. ${esc(w.hinweis)}` : ''}</small></span><label class="feld" style="width:96px"><input inputmode="numeric" aria-label="Kalorien ${esc(w.name)}" data-tippt="geschaetzt" data-i="${i}" value="${w.kcal}"></label></div>`).join('')}
  <div class="stapel" style="margin-top:14px"><button class="knopf" data-a="uebernimmSchaetzung">Übernehmen</button><button class="knopf zweit" data-a="zu">Abbrechen</button></div>`);
@@ -143,6 +147,11 @@ Object.assign(FELD, {
   blatt: (v, el) => { const b = zustand.blatt; b[el.dataset.feld] = v; if (b.art === 'portion') document.getElementById('naehr').innerHTML = naehrHtml(naehrwerte(b.food, zahl(v))); },
   foodSuche: v => { zustand.blatt.q = v; netz.text = ''; document.getElementById('foodliste').innerHTML = foodListe(zustand.blatt); },
   zutat: (v, el) => { zustand.blatt.zutaten[el.dataset.i].menge = Math.max(0, zahl(v)); },
+  antwort: v => {
+    const b = zustand.blatt, w = leseWerte(v); b.antwort = v;
+    if (w) for (const k of ['kcal', 'e', 'k', 'f']) { b[k] = w[k] ?? ''; document.querySelector(`[data-feld="${k}"]`).value = w[k] === undefined ? '' : String(w[k]).replace('.', ','); }
+    document.getElementById('antwortstand').textContent = antwortText(b);
+  },
   geschaetzt: (v, el) => { zustand.blatt.werte[el.dataset.i].kcal = Math.max(0, Math.round(zahl(v))); }
 });
 Object.assign(tun, {
@@ -198,7 +207,18 @@ Object.assign(tun, {
     try { await setzeFoto(id, b.daten); } catch { return; }
     setze({ id, typ: 'essen', datum: zustand.tag, zeit: Date.now(), mahl: b.mahl, name: '', notiz: b.notiz.trim(), foto: true, offen: true, menge: 1, einheit: 'piece', kcal: 0, e: 0, k: 0, f: 0, foodId: null }); male();
   },
-  schaetzen: w => zeige('schaetzen', { id: w, name: hole(w).notiz }),
+  schaetzen: w => {
+    zeige('schaetzen', { id: w, name: hole(w).notiz });
+    // Bild schon jetzt laden: Teilen klappt am iPhone nur unmittelbar nach dem Tippen
+    const b = zustand.blatt; holeFoto(w).then(d => { if (d) b.datei = new File([vonB64(d.split(',')[1])], 'essen.jpg', { type: 'image/jpeg' }); }).catch(() => {});
+  },
+  frageClaude: () => {
+    const b = zustand.blatt, notiz = b.name?.trim();
+    if (!b.datei) return melde('Das Foto ist auf diesem Gerät nicht vorhanden.');
+    const text = `Schätze die Nährwerte dieser Mahlzeit${notiz ? ` (${notiz})` : ''}. Antworte nur mit einer Zeile in dieser Form, mit deinen Zahlen statt X: X kcal, X g Eiweiß, X g Kohlenhydrate, X g Fett`;
+    if (navigator.canShare?.({ files: [b.datei], text })) navigator.share({ files: [b.datei], text }).catch(e => { if (e.name !== 'AbortError') { melde('Teilen hat nicht geklappt: ' + e.message); } });
+    else gibAus([b.datei]);
+  },
   speichereSchaetzung: () => {
     const b = zustand.blatt, w = blattWerte(b, ['kcal', 'e', 'k', 'f']);
     if (!w.kcal) return melde('Trag die Kalorien ein.');
