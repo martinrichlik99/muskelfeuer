@@ -30,15 +30,15 @@ function deckung(u, UEB) {
 }
 
 const schritt = e => e.g === 'Kurzhantel' ? 2 : 2.5;
-// Aufwärmsätze zum Ankreuzen, höchstens drei. Sie zählen nirgends mit: nicht als Satz, nicht in der Muskelkarte, nicht in der Steigerung
+// Aufwärmsätze zum Ankreuzen, zwei oder drei. Sie zählen nirgends mit: nicht als Satz, nicht in der Muskelkarte, nicht in der Steigerung
 function aufwaermsaetze(e, kg) {
-  if (!kg || e.hilfe) return [{ kg: 0, wdh: 8 }];
   const s = schritt(e), min = e.g === 'Langhantel' ? 20 : s, l = [];
-  for (const [teil, wdh] of istKlein(e) ? [[.5, 10]] : [[.4, 8], [.6, 5], [.8, 3]]) {
+  if (kg && !e.hilfe) for (const [teil, wdh] of istKlein(e) ? [[.5, 10], [.75, 5]] : [[.4, 8], [.6, 5], [.8, 3]]) {
     const k = Math.max(min, Math.round(kg * teil / s) * s);
     if (k < kg && !l.some(x => x.kg === k)) l.push({ kg: k, wdh });
   }
-  return l;
+  // Ohne oder mit sehr wenig Gewicht bleibt es beim lockeren Bewegen
+  return [{ kg: 0, wdh: 8 }, { kg: 0, wdh: 5 }].slice(0, Math.max(0, 2 - l.length)).concat(l);
 }
 // Bei Übungen mit Unterstützung (hilfe) ist weniger Gewicht die bessere Leistung
 const besterSatz = (l, e) => l.reduce((a, s) => (e.hilfe ? s.kg < a.kg : s.kg > a.kg) || (s.kg === a.kg && s.wdh > a.wdh) ? s : a);

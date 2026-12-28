@@ -3,26 +3,34 @@
   // Startdaten mit Zeit 1: jede echte Änderung ist neuer
   setzeViele([{ ...PROFIL_STANDARD }, { id: 'plan-a', typ: 'plan', name: 'Trainer A', pos: 1, wechsel: true, u: PLAN_A }, { id: 'plan-b', typ: 'plan', name: 'Trainer B', pos: 2, wechsel: true, u: PLAN_B }].filter(x => !D.has(x.id)), 1);
   profil = hole('profil'); laufend = await holeSonst('laufend') || null;
-  baueUebungen(); male(); tagesSicherung().catch(speicherFehler); starteSync().catch(speicherFehler);
+  baueUebungen(); male(); if (navigator.standalone) leisteUnten(); tagesSicherung().catch(speicherFehler); starteSync().catch(speicherFehler);
   const fotos = await warte(db.transaction('fotos').objectStore('fotos').getAllKeys());
   fotos.filter(id => !hole(id)?.offen).forEach(loescheFoto);
 })();
-// iPhone-Fehler in Apps vom Startbildschirm: Nach der ersten Tastatur bleibt die Seite um die Höhe der Statusleiste zu kurz,
-// unter der Leiste klafft ein Streifen. Einmal aus- und einblenden lässt iOS neu messen.
-if (navigator.standalone) {
-  let faellig = true, uhr;
-  const tippt = () => document.activeElement?.matches('input,select,textarea');
-  const pruefe = () => {
-    if (!faellig || tippt() || document.hidden || document.getElementById('video') || innerWidth !== screen.width || innerHeight >= screen.height - 4) return;
-    faellig = false; // nur ein Versuch je Tastatur
-    const rollt = [...document.querySelectorAll('main,.blatt,.rollt,.bibliothek')].map(x => [x, x.scrollTop]);
-    document.body.style.display = 'none'; void document.body.offsetHeight; document.body.style.display = '';
-    rollt.forEach(([x, y]) => { x.scrollTop = y; });
+// iPhone-Fehler (WebKit 313800): Vom Startbildschirm geöffnet meldet iOS die Seite um die Statusleiste zu kurz, unter der
+// Leiste bleibt ein Streifen. Ob dort gezeichnet werden darf, verrät iOS nicht. Deshalb einmal ausprobieren und fragen.
+async function leisteUnten() {
+  const wurzel = document.documentElement, tippt = () => document.activeElement?.matches('input,select,textarea');
+  let passt = await holeSonst('leiste').catch(() => null), frage = null, frist, gefragt = false;
+  const fehlt = () => { const d = screen.height - innerHeight; return innerWidth === screen.width && d > 20 && d < 100 ? d : 0; };
+  const stelle = () => {
+    if (tippt()) return; // die Tastatur verkürzt nur vorübergehend
+    const d = fehlt();
+    wurzel.style.setProperty('--fehlt', (passt || frage ? d : 0) + 'px');
+    wurzel.classList.toggle('kurz', !!d && passt === false);
+    if (d && passt == null && !gefragt) frageNach();
   };
-  const bald = () => { clearTimeout(uhr); uhr = setTimeout(pruefe, 200); };
-  document.addEventListener('focusin', () => { if (tippt()) faellig = true; });
-  document.addEventListener('focusout', bald); document.addEventListener('click', bald); document.addEventListener('visibilitychange', bald);
-  visualViewport?.addEventListener('resize', bald); bald();
+  const ende = wert => { clearTimeout(frist); frage?.remove(); frage = null; if (wert != null) { passt = wert; setzeSonst('leiste', wert).catch(() => {}); } stelle(); };
+  function frageNach() {
+    gefragt = true;
+    frage = document.createElement('div'); frage.className = 'banner probe'; frage.setAttribute('role', 'status');
+    frage.innerHTML = '<span>Sitzt die Leiste jetzt ganz unten und ist sie ganz zu sehen?</span><button>Ja</button><button>Nein</button>';
+    const [ja, nein] = frage.querySelectorAll('button'); ja.onclick = () => ende(true); nein.onclick = () => ende(false);
+    document.body.prepend(frage); frist = setTimeout(ende, 30000); stelle();
+  }
+  addEventListener('resize', stelle); document.addEventListener('focusout', () => setTimeout(stelle, 300));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(stelle, 300); });
+  stelle();
 }
 let heuteWar = isoTag();
 document.addEventListener('visibilitychange', () => {
