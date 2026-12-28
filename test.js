@@ -59,6 +59,7 @@ for (const t of ['150 kcal, 19 g Eiweiß, 1 g KH, 8 g Fett', 'Kalorien: ca. 150 
 a.equal(K.leseWerte('1.250 kcal, 40,5 g Eiweiß').kcal, 1250); a.equal(K.leseWerte('1.250 kcal, 40,5 g Eiweiß').e, 40.5); a.equal(K.leseWerte('Das kann ich nicht erkennen.'), null);
 // Trainerpläne: höchstens 90 Minuten, alle Übungen vorhanden
 const P = new Function('SEITEN', 'BLAETTER', 'document', 'FELD', 'tun', fs.readFileSync('js/plaene.js', 'utf8') + ';return {PLAN_A,PLAN_B,VORSCHLAG}')({}, {}, { addEventListener() {} }, {}, {});
+{ const gross = Object.values(UEB).find(e => K.pauseFuer(e) === 120), klein = Object.values(UEB).find(e => K.pauseFuer(e) === 75); a.ok(gross && klein); a.equal(K.pauseFuer(klein, 180), 180); a.equal(K.pauseFuer(gross, 0), 120); a.equal(K.minuten([{ id: gross.id, s: 10 }], UEB, 180) - K.minuten([{ id: gross.id, s: 10 }], UEB), 10); }
 for (const [name, u] of Object.entries(P)) { a.ok(u.every(y => UEB[y.id]), name); a.ok(K.minuten(u, UEB) <= 90); console.log(name, K.minuten(u, UEB), 'Minuten'); }
 // Abgleich: Verschlüsselung und Vorrang
 (async () => {

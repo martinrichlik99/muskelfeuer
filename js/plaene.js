@@ -4,7 +4,7 @@ const PLAN_A = [satz('Barbell_Squat', 3, 5, 8), satz('Barbell_Bench_Press_-_Medi
 const PLAN_B = [satz('Romanian_Deadlift', 3, 8, 12), satz('Wide-Grip_Lat_Pulldown', 3, 8, 12), satz('Dumbbell_Shoulder_Press', 3, 8, 12), satz('Leg_Press', 3, 8, 12), satz('Incline_Dumbbell_Press', 3, 8, 12), satz('Standing_Calf_Raises', 3, 12, 15), satz('Dumbbell_Bicep_Curl', 2, 8, 12)];
 const VORSCHLAG = [satz('Leg_Press', 3, 8, 12), satz('Dumbbell_Bench_Press', 3, 8, 12), satz('One-Arm_Dumbbell_Row', 3, 8, 12), satz('Seated_Leg_Curl', 3, 8, 12), satz('Side_Lateral_Raise', 3, 12, 15), satz('Hammer_Curls', 2, 8, 12), satz('Triceps_Pushdown', 2, 8, 12), satz('Cable_Crunch', 2, 12, 15)];
 const bau = { offen: null, zeile: null, muskel: 'chest', suche: '' };
-const planKurz = u => `${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB)} Minuten`;
+const planKurz = u => `${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB, profil.pause)} Minuten`;
 
 SEITEN.plaene = () => bau.offen && hole(bau.offen) ? planbau(hole(bau.offen)) : uebersicht();
 
@@ -20,7 +20,7 @@ function uebersicht() {
 }
 
 function planbau(p) {
-  const min = minuten(p.u, UEB), d = deckung(p.u, UEB), fehlt = GRUPPEN.filter(m => (d[m] || 0) < 1.5);
+  const min = minuten(p.u, UEB, profil.pause), d = deckung(p.u, UEB), fehlt = GRUPPEN.filter(m => (d[m] || 0) < 1.5);
   return `<div class="bau">
   ${breit.matches ? `<aside class="bibliothek block">${bibliothek(p)}</aside>` : ''}
   <div class="kopf"><button class="zurueck" data-a="seite" data-w="plaene">Alle Pläne</button>

@@ -1,5 +1,5 @@
 // Gerüst: Zustand, Zeichnen, Klicks, Blätter, Startseite
-const VERSION = '0.8';
+const VERSION = '0.9';
 const IMG = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const zustand = { seite: 'heute', tag: isoTag(), blatt: null, puls: [], meldung: null };
 const tun = {}, BLAETTER = {}, SEITEN = {}, DATEI = {}, FELD = {};
@@ -83,7 +83,7 @@ SEITEN.heute = () => {
   <div class="mitte">${koerper()}<div class="legende">kalt <i></i> glüht</div></div>
   <div class="seite" style="display:grid;gap:16px">
     ${laufend ? '<button class="knopf" data-a="seite" data-w="training">Training fortsetzen</button>' : plan ? `<button class="knopf ${heute ? 'zweit' : ''}" data-a="starte" data-w="${esc(plan.id)}">${esc(plan.name)} starten</button>` : '<button class="knopf" data-a="seite" data-w="plaene">Zu den Plänen</button>'}
-    ${u.length ? `<div class="block"><h2>${heute && !laufend ? 'Als Nächstes ' : ''}${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB)} Minuten</h2><ul class="plan">${u.map(x => `<li><span>${esc(UEB[x.id].n)}</span><span class="leise zahl">${x.fertig?.length ? `${x.fertig.length} von ${x.s} Sätzen` : mehrzahl(x.s, 'Satz', 'Sätze')}</span></li>`).join('')}</ul></div>` : ''}
+    ${u.length ? `<div class="block"><h2>${heute && !laufend ? 'Als Nächstes ' : ''}${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB, profil.pause)} Minuten</h2><ul class="plan">${u.map(x => `<li><span>${esc(UEB[x.id].n)}</span><span class="leise zahl">${x.fertig?.length ? `${x.fertig.length} von ${x.s} Sätzen` : mehrzahl(x.s, 'Satz', 'Sätze')}</span></li>`).join('')}</ul></div>` : ''}
     <button class="block" data-a="essentag" data-w="${isoTag()}">${essenKurz(isoTag())}</button>
     <div class="block wert"><b class="zahl">${wert ?? '–'}</b><p class="leise klein">${wert === null ? 'Tageswert. Heute ist noch nichts eingetragen, und das ist in Ordnung.' : 'Tageswert aus dem, was du heute eingetragen hast.'} ${w ? mehrzahl(w, 'Training', 'Trainings') + ' in den letzten 7 Tagen.' : ''}</p></div>
   </div></div>`;
