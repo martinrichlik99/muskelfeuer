@@ -4,8 +4,8 @@ const zahlFeld = (id, titel) => `<label class="feld">${titel}<input id="p-${id}"
 
 // Maße für die Fehlersuche an der unteren Leiste
 function anzeige() {
-  const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)'; document.body.append(p);
-  const c = getComputedStyle(p), t = `${innerWidth} × ${innerHeight} von ${screen.height}, Rand ${parseFloat(c.paddingTop)} und ${parseFloat(c.paddingBottom)}`; p.remove(); return t;
+  const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;box-sizing:border-box;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)'; document.body.append(p);
+  const c = getComputedStyle(p), t = `${innerWidth} × ${innerHeight}, ${p.offsetHeight} von ${screen.height}, Rand ${parseFloat(c.paddingTop)} und ${parseFloat(c.paddingBottom)}`; p.remove(); return t;
 }
 
 SEITEN.ich = () => {
