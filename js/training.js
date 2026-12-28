@@ -29,12 +29,18 @@ function ohneEinheit() {
   <div class="block"><h2>Bisher gemacht</h2>${t.map(x => `<button class="posten" data-a="einheit" data-w="${esc(x.id)}"><span><strong>${esc(x.name)}</strong><small>${datumText(x.datum, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}</small></span><span class="leise klein zahl">${mehrzahl(satzZahl(x.u), 'Satz', 'Sätze')}${x.dauer ? `<br>${Math.round(x.dauer / 60)} Min.` : ''}</span></button>`).join('') || '<p class="leise" style="margin-top:10px">Nach dem ersten Training steht es hier.</p>'}</div></div>`;
 }
 
+// Verschwindet nach dem ersten Arbeitssatz
+function aufwaermen(x, e) {
+  const l = aufwaermsaetze(e, x.kg);
+  return l.length ? `<div class="warm" role="group" aria-label="Aufwärmsätze, zählen nicht mit"><span class="leise">Aufwärmen</span>${l.map((s, i) => `<button class="zahl" data-a="warm" data-w="${i}" aria-pressed="${!!x.warm?.[i]}"><i aria-hidden="true"></i>${s.kg ? `${kg(s.kg)} kg × ${s.wdh}` : 'locker, 8 Wdh.'}</button>`).join('')}</div>` : '';
+}
 function einheit() {
   const x = akt(), e = UEB[x.id], alle = x.fertig.length >= x.s, k = laufend.korr, offen = laufend.u.some(y => y.fertig.length < y.s && y !== x);
   return `<div class="training">
   <div class="liste"><h2 style="padding:0 14px 10px">${esc(laufend.name)}</h2>${laufend.u.map((y, i) => `<button data-a="gehe" data-w="${i}" class="${y.fertig.length >= y.s ? 'voll' : ''}" ${i === laufend.i ? 'aria-current="step"' : ''}>${esc(UEB[y.id].n)}<small>${y.fertig.length} von ${y.s} Sätzen</small></button>`).join('')}</div>
   <div class="uebkopf"><div><p class="leise klein">Übung ${laufend.i + 1} von ${laufend.u.length}</p><h1>${esc(e.n)}</h1></div><button class="knopf zweit" style="width:auto" data-a="beenden">Beenden</button></div>
   <div class="neben"><button class="bild" data-a="info" data-w="${esc(x.id)}" aria-label="So geht ${esc(e.n)}">${bild(e, 0)}${ohneBild(e) ? '' : bild(e, 1)}</button>${koerper()}</div>
+  ${x.fertig.length ? '' : aufwaermen(x, e)}
   <div class="saetze zahl">${Array.from({ length: Math.max(x.s, x.fertig.length) }, (_, i) => x.fertig[i] ? `<button class="fertig ${k === i ? 'korr' : ''}" data-a="korrigiere" data-w="${i}" aria-label="Satz ${i + 1} ändern, ${satzText(x.fertig[i])}">${kg(x.fertig[i].kg)} × ${x.fertig[i].wdh}</button>` : `<span class="${i === x.fertig.length ? 'jetzt' : ''}">Satz ${i + 1}</span>`).join('')}</div>
   <div class="stell"><div><label class="leise klein" for="kg">${e.hilfe ? "Kilo Unterstützung" : "Kilo"}</label><input id="kg" inputmode="decimal" autocomplete="off" data-tippt="satzKg" value="${kg(x.kg)}"><div class="pm"><button data-a="kg" data-w="-1" aria-label="Weniger Kilo">−</button><button data-a="kg" data-w="1" aria-label="Mehr Kilo">+</button></div></div>
   <div><label class="leise klein" for="wdh">Wdh., Ziel ${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`}</label><input id="wdh" inputmode="numeric" autocomplete="off" data-tippt="satzWdh" value="${x.wdh}"><div class="pm"><button data-a="wdh" data-w="-1" aria-label="Eine Wiederholung weniger">−</button><button data-a="wdh" data-w="1" aria-label="Eine Wiederholung mehr">+</button></div></div></div>
@@ -114,6 +120,7 @@ Object.assign(tun, {
   },
   korrigiere: w => beiAkt(x => { if (laufend.korr === +w) { laufend.korr = null; return; } laufend.korr = +w; Object.assign(x, x.fertig[w]); }),
   satzweg: () => beiAkt(x => { x.fertig.splice(laufend.korr, 1); laufend.korr = null; }),
+  warm: w => beiAkt(x => { x.warm = [0, 1, 2].map(i => !!x.warm?.[i] !== (i === +w)); }),
   naechste: () => {
     const n = laufend.u.length;
     for (let j = 1; j <= n; j++) { const k = (laufend.i + j) % n; if (laufend.u[k].fertig.length < laufend.u[k].s) { laufend.i = k; break; } }

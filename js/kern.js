@@ -28,6 +28,16 @@ function deckung(u, UEB) {
 }
 
 const schritt = e => e.g === 'Kurzhantel' ? 2 : 2.5;
+// Aufwärmsätze zum Ankreuzen, höchstens drei. Sie zählen nirgends mit: nicht als Satz, nicht in der Muskelkarte, nicht in der Steigerung
+function aufwaermsaetze(e, kg) {
+  if (!kg || e.hilfe) return [{ kg: 0, wdh: 8 }];
+  const s = schritt(e), min = e.g === 'Langhantel' ? 20 : s, l = [];
+  for (const [teil, wdh] of istKlein(e) ? [[.5, 10]] : [[.4, 8], [.6, 5], [.8, 3]]) {
+    const k = Math.max(min, Math.round(kg * teil / s) * s);
+    if (k < kg && !l.some(x => x.kg === k)) l.push({ kg: k, wdh });
+  }
+  return l;
+}
 // Bei Übungen mit Unterstützung (hilfe) ist weniger Gewicht die bessere Leistung
 const besterSatz = (l, e) => l.reduce((a, s) => (e.hilfe ? s.kg < a.kg : s.kg > a.kg) || (s.kg === a.kg && s.wdh > a.wdh) ? s : a);
 // sitzungen: neueste zuerst, je { von, bis, plan, saetze:[{kg,wdh}] }
@@ -168,4 +178,4 @@ function leseWerte(text) {
   return w.kcal ? w : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
+if (typeof module !== 'undefined') module.exports = { aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
