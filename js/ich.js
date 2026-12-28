@@ -65,7 +65,7 @@ Object.assign(tun, {
     if (await gibAus([new File([JSON.stringify({ muskelfeuer: 1, exportiert: new Date().toISOString(), saetze: [...D.values()], fotos })], `muskelfeuer-sicherung-${isoTag()}.json`, { type: 'application/json' })])) melde('Sicherung gespeichert');
   },
   staende: async () => { const l = await alleSicherungen(); zeige('staende', { l }); male(); },
-  waehleStand: w => zeige('laden', { saetze: zustand.blatt.l[w].saetze, fotos: [] }),
+  waehleStand: w => { const s = zustand.blatt.l[w]; zeige('laden', { saetze: s.saetze, fotos: s.fotos || [] }); },
   ladeStand: async () => {
     const b = zustand.blatt; zustand.blatt = null;
     try { await stelleHer(b.saetze.filter(x => x && typeof x.id === 'string' && x.typ)); for (const f of b.fotos) if (f.daten?.startsWith('data:image/')) await setzeFoto(f.id, f.daten); } catch { return; }

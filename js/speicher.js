@@ -38,7 +38,11 @@ const holeSonst = async id => (await warte(db.transaction('sonst').objectStore('
 const setzeSonst = (id, wert) => schreibe('sonst', [{ id, wert }]);
 
 const alleSicherungen = async () => (await warte(db.transaction('sicherung').objectStore('sicherung').getAll())).sort((a, b) => b.zeit - a.zeit);
-const sichere = id => schreibe('sicherung', [{ id, zeit: Date.now(), saetze: [...D.values()] }]);
+async function sichere(id) {
+  const saetze = [...D.values()], fotos = [];
+  for (const x of saetze) if (x.offen) { const daten = await holeFoto(x.id); if (daten) fotos.push({ id: x.id, daten }); }
+  await schreibe('sicherung', [{ id, zeit: Date.now(), saetze, fotos }]);
+}
 async function tagesSicherung() {
   const id = 'tag-' + isoTag(), da = (await alleSicherungen()).filter(s => s.id.startsWith('tag-'));
   if (!D.size || da.some(s => s.id === id)) return;

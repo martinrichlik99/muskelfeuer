@@ -274,3 +274,4 @@ main:has(>.bau),main:has(>.heute){scrollbar-gutter:stable}
   .treffer .guck{padding:8px}.bibliothek .guck img,.bibliothek .ohnebild{width:54px;height:48px}
   .neben .bild{height:clamp(200px,calc(100dvh - 560px),340px)}
 }
+.posten .eintragen{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:999px;background:var(--eis);color:#0f2530;font-weight:700}

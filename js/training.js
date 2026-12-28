@@ -2,13 +2,22 @@
 const uhrText = () => { const s = Math.max(0, Math.ceil((laufend.pauseBis - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const sichereLauf = () => setzeSonst('laufend', laufend).catch(() => {});
 const akt = () => laufend.u[laufend.i];
-let ton, wach;
+let ton, wach = null, wachFragt = false;
 
 function eintrag(x) {
   const v = vorschlag(x, UEB[x.id], sitzungen(x.id));
   return { id: x.id, s: x.s, von: x.von, bis: x.bis, kg: v.saetze[0]?.kg ?? v.kg, wdh: v.saetze[0]?.wdh ?? v.wdh, vor: v.saetze, grund: v.grund, fertig: [] };
 }
-async function bleibWach() { try { wach = laufend && zustand.seite === 'training' ? await navigator.wakeLock?.request('screen') : (wach?.release(), null); } catch { /* Akku schwach: Bildschirm darf ausgehen */ } }
+// Läuft bei jedem Zeichnen, fragt aber nur, wenn die Sperre fehlt
+async function bleibWach() {
+  const soll = () => laufend && zustand.seite === 'training' && !document.hidden;
+  if (soll() && !wachFragt && (!wach || wach.released)) {
+    wachFragt = true;
+    try { wach = await navigator.wakeLock?.request('screen') || null; } catch { /* Akku schwach: Bildschirm darf ausgehen */ }
+    wachFragt = false;
+  }
+  if (!soll() && wach) { wach.release().catch(() => {}); wach = null; }
+}
 
 SEITEN.training = () => laufend ? einheit() : ohneEinheit();
 
@@ -85,7 +94,7 @@ Object.assign(tun, {
     const p = hole(w);
     if (!p.u.length) { zustand.seite = 'plaene'; return melde('In diesem Plan ist noch keine Übung.'); }
     laufend = { start: Date.now(), planId: p.id, name: p.name, i: 0, pauseBis: 0, korr: null, u: p.u.map(eintrag) };
-    sichereLauf(); bleibWach();
+    sichereLauf();
   },
   gehe: w => { laufend.i = +w; laufend.korr = null; sichereLauf(); },
   kg: w => beiAkt(x => x.kg = Math.max(0, x.kg + w * schritt(UEB[x.id]))),
@@ -117,17 +126,17 @@ Object.assign(tun, {
     const x = akt(), p = hole(laufend.planId);
     if (zustand.blatt.immer && p) setze({ ...p, u: p.u.map(y => y.id === x.id ? { ...y, id: w } : y) });
     const neu = eintrag({ ...x, id: w });
-    if (x.fertig.length) { x.s = x.fertig.length; neu.s = Math.max(1, neu.s - x.fertig.length); laufend.u.splice(++laufend.i, 0, neu); } else laufend.u[laufend.i] = neu;
+    if (x.fertig.length) { x.plan ??= x.s; /* sonst gilt ein Satz als ganze Übung */ x.s = x.fertig.length; neu.s = Math.max(1, neu.s - x.fertig.length); laufend.u.splice(++laufend.i, 0, neu); } else laufend.u[laufend.i] = neu;
     laufend.pauseBis = 0; zustand.blatt = null; sichereLauf();
   },
   info: w => zeige('info', { id: w }),
   beenden: () => zeige('beenden'),
-  verwirf: () => { const alt = laufend; laufend = null; sichereLauf(); zustand.blatt = null; bleibWach(); melde('Training verworfen', () => { laufend = alt; sichereLauf(); }); },
+  verwirf: () => { const alt = laufend; laufend = null; sichereLauf(); zustand.blatt = null; melde('Training verworfen', () => { laufend = alt; sichereLauf(); }); },
   speichere: () => {
-    const u = laufend.u.filter(x => x.fertig.length).map(x => ({ id: x.id, saetze: x.fertig, plan: x.s, von: x.von, bis: x.bis }));
+    const u = laufend.u.filter(x => x.fertig.length).map(x => ({ id: x.id, saetze: x.fertig, plan: x.plan ?? x.s, von: x.von, bis: x.bis }));
     const mehr = u.flatMap(x => { const l = sitzungen(x.id)[0]; if (!l) return []; const e = UEB[x.id], a = besterSatz(l.saetze, e), b = besterSatz(x.saetze, e); return (e.hilfe ? b.kg < a.kg : b.kg > a.kg) || (b.kg === a.kg && b.wdh > a.wdh) ? [`${UEB[x.id].n}: ${satzText(b)}`] : []; });
     const t = setze({ id: neueId(), typ: 'training', datum: isoTag(new Date(laufend.start)), start: laufend.start, dauer: Math.round((Date.now() - laufend.start) / 1000), planId: laufend.planId, name: laufend.name, geplant: laufend.u.reduce((a, x) => a + x.s, 0), u });
-    laufend = null; sichereLauf(); bleibWach(); zeige('geschafft', { id: t.id, mehr });
+    laufend = null; sichereLauf(); zeige('geschafft', { id: t.id, mehr });
   },
   seite2: () => { zustand.blatt = null; zustand.seite = 'heute'; oben(); },
   einheit: w => zeige('einheit', { id: w }),
