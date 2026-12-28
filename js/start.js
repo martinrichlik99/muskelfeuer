@@ -7,15 +7,19 @@
   const fotos = await warte(db.transaction('fotos').objectStore('fotos').getAllKeys());
   fotos.filter(id => !hole(id)?.offen).forEach(loescheFoto);
 })();
-// iPhone-Fehler (WebKit 313800): Vom Startbildschirm geöffnet meldet iOS die Seite um die Statusleiste zu kurz. Mal ist der Streifen
-// darunter sichtbar, mal nicht, messen lässt sich das nicht. Bedienbares bleibt deshalb immer innerhalb der gemeldeten Höhe,
-// in den Streifen reicht nur die Hintergrundfarbe.
+// iPhone-Fehler (WebKit 313800): Vom Startbildschirm geöffnet meldet iOS die Seite oft um die Statusleiste zu kurz.
+// Deshalb gilt die Bildschirmhöhe, nicht die gemeldete (in 0.9.1 kam der Zuschlag obendrauf, das schob die Leiste aus dem Bild).
+// Zeichnet iOS den Streifen einmal nicht, ist von der Leiste nur der obere Rand zu sehen: Ein Tipp darauf holt sie ganz hoch.
 function leisteUnten() {
+  const wurzel = document.documentElement;
+  let hoch = false;
   const stelle = () => {
     if (document.activeElement?.matches('input,select,textarea')) return; // die Tastatur verkürzt nur vorübergehend
-    const d = screen.height - innerHeight;
-    document.documentElement.classList.toggle('kurz', innerWidth === screen.width && d > 20 && d < 100);
+    const d = screen.height - innerHeight, kurz = innerWidth === screen.width && d > 20 && d < 100;
+    wurzel.classList.toggle('kurz', kurz && hoch);
+    if (kurz && !hoch) wurzel.style.setProperty('--hoehe', screen.height + 'px'); else wurzel.style.removeProperty('--hoehe');
   };
+  document.addEventListener('click', e => { if (!hoch && wurzel.style.getPropertyValue('--hoehe') && e.clientY > 0 && e.clientY <= innerHeight && e.target.closest('nav')) { hoch = true; stelle(); } }, true);
   addEventListener('resize', stelle); document.addEventListener('focusout', () => setTimeout(stelle, 300));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(stelle, 300); });
   stelle();
