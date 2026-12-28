@@ -7,27 +7,15 @@
   const fotos = await warte(db.transaction('fotos').objectStore('fotos').getAllKeys());
   fotos.filter(id => !hole(id)?.offen).forEach(loescheFoto);
 })();
-// iPhone-Fehler (WebKit 313800): Vom Startbildschirm geöffnet meldet iOS die Seite um die Statusleiste zu kurz, unter der
-// Leiste bleibt ein Streifen. Ob dort gezeichnet werden darf, verrät iOS nicht. Deshalb einmal ausprobieren und fragen.
-async function leisteUnten() {
-  const wurzel = document.documentElement, tippt = () => document.activeElement?.matches('input,select,textarea');
-  let passt = await holeSonst('leiste').catch(() => null), frage = null, frist, gefragt = false;
-  const fehlt = () => { const d = screen.height - innerHeight; return innerWidth === screen.width && d > 20 && d < 100 ? d : 0; };
+// iPhone-Fehler (WebKit 313800): Vom Startbildschirm geöffnet meldet iOS die Seite um die Statusleiste zu kurz. Mal ist der Streifen
+// darunter sichtbar, mal nicht, messen lässt sich das nicht. Bedienbares bleibt deshalb immer innerhalb der gemeldeten Höhe,
+// in den Streifen reicht nur die Hintergrundfarbe.
+function leisteUnten() {
   const stelle = () => {
-    if (tippt()) return; // die Tastatur verkürzt nur vorübergehend
-    const d = fehlt();
-    wurzel.style.setProperty('--fehlt', (passt || frage ? d : 0) + 'px');
-    wurzel.classList.toggle('kurz', !!d && passt === false);
-    if (d && passt == null && !gefragt) frageNach();
+    if (document.activeElement?.matches('input,select,textarea')) return; // die Tastatur verkürzt nur vorübergehend
+    const d = screen.height - innerHeight;
+    document.documentElement.classList.toggle('kurz', innerWidth === screen.width && d > 20 && d < 100);
   };
-  const ende = wert => { clearTimeout(frist); frage?.remove(); frage = null; if (wert != null) { passt = wert; setzeSonst('leiste', wert).catch(() => {}); } stelle(); };
-  function frageNach() {
-    gefragt = true;
-    frage = document.createElement('div'); frage.className = 'banner probe'; frage.setAttribute('role', 'status');
-    frage.innerHTML = '<span>Sitzt die Leiste jetzt ganz unten und ist sie ganz zu sehen?</span><button>Ja</button><button>Nein</button>';
-    const [ja, nein] = frage.querySelectorAll('button'); ja.onclick = () => ende(true); nein.onclick = () => ende(false);
-    document.body.prepend(frage); frist = setTimeout(ende, 30000); stelle();
-  }
   addEventListener('resize', stelle); document.addEventListener('focusout', () => setTimeout(stelle, 300));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(stelle, 300); });
   stelle();

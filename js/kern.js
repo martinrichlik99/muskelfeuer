@@ -80,6 +80,17 @@ function tageswert({ training, kcal, e }, profil) {
 }
 
 const naehrwerte = (food, menge) => { const f = food.unit === 'piece' ? menge : menge / 100; return { kcal: Math.round(food.calories * f), e: r1(food.protein * f), k: r1(food.carbs * f), f: r1(food.fat * f) }; };
+// Produkt aus Open Food Facts. calories ist null, wenn dort keine Kalorien stehen (0 ist ein echter Wert, etwa bei Wasser)
+const GATTUNG = [['en:non-alcoholic-beers', 'Bier, alkoholfrei'], ['en:beers', 'Bier (5%)'], ['en:colas', 'Cola'], ['en:sodas', 'Limonade, mit Aroma, gezuckert']];
+function ausOFF(p) {
+  const alt = p.nutriments || {}, satz = p.nutrition?.aggregated_set, neu = satz?.per === 'serving' ? {} : satz?.nutrients || {};
+  const wert = k => { const v = alt[k + '_100g'] ?? neu[k]?.value; return v === undefined || v === null || v === '' ? null : zahl(v); };
+  const kj = wert('energy-kj') ?? wert('energy'), kcal = wert('energy-kcal') ?? (kj === null ? null : Math.round(kj / 4.184));
+  const arten = p.categories_tags || [], packung = zahl(p.product_quantity), marke = p.brands?.split(',')[0], name = p.product_name_de || p.product_name || 'Produkt ohne Namen';
+  const ml = [p.product_quantity_unit, p.serving_quantity_unit].includes('ml') || /\d\s*(ml|cl|dl|l|liter)\b/i.test(p.quantity || '') || (!p.product_quantity_unit && arten.includes('en:beverages'));
+  return { id: String(p.code), name: name + (marke && marke.toLowerCase() !== name.toLowerCase() ? ` (${marke})` : ''), calories: kcal === null ? null : r1(kcal), protein: r1(wert('proteins') || 0), carbs: r1(wert('carbohydrates') || 0), fat: r1(wert('fat') || 0),
+    portion: r1(zahl(p.serving_quantity)) || (ml ? (packung > 0 && packung <= 500 ? packung : 250) : 100), unit: ml ? 'ml' : 'g', barcode: String(p.code), aehnlich: GATTUNG.find(([t]) => arten.includes(t))?.[1] };
+}
 const alsLebensmittel = x => { const t = x.einheit === 'piece' ? x.menge : x.menge / 100; return { id: x.foodId || x.name, name: x.name, unit: x.einheit, portion: x.menge, calories: r1(x.kcal / t), protein: r1(x.e / t), carbs: r1(x.k / t), fat: r1(x.f / t) }; };
 
 // ---------- Übernahme aus den alten Apps ----------
@@ -180,4 +191,4 @@ function leseWerte(text) {
   return w.kcal ? w : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { pauseFuer, aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
+if (typeof module !== 'undefined') module.exports = { ausOFF, pauseFuer, aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
