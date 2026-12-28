@@ -1,6 +1,13 @@
 // Training: Einheit führen, Übung tauschen, Verlauf
 const minSek = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const uhrText = () => minSek(Math.max(0, Math.ceil((laufend.pauseBis - Date.now()) / 1000)));
+const seitText = () => `seit ${Math.floor(Math.max(0, Date.now() - laufend.start) / 60000)} Min.`;
+const AUFWAERMPAUSE = 90;
+// Der Ton braucht eine Berührung, deshalb wird er hier schon geweckt
+function pausiere(sek, warm = false) {
+  laufend.pauseAb = Date.now(); laufend.pauseBis = laufend.pauseAb + sek * 1000; laufend.pauseWarm = warm;
+  ton ||= new AudioContext(); ton.resume();
+}
 const sichereLauf = () => setzeSonst('laufend', laufend).catch(() => {});
 const akt = () => laufend.u[laufend.i];
 let ton, wach = null, wachFragt = false;
@@ -43,7 +50,7 @@ function einheit() {
   const x = akt(), e = UEB[x.id], alle = x.fertig.length >= x.s, k = laufend.korr, offen = laufend.u.some(y => y.fertig.length < y.s && y !== x);
   return `<div class="training">
   <div class="liste"><h2 style="padding:0 14px 10px">${esc(laufend.name)}</h2>${laufend.u.map((y, i) => `<button data-a="gehe" data-w="${i}" class="${y.fertig.length >= y.s ? 'voll' : ''}" ${i === laufend.i ? 'aria-current="step"' : ''}>${esc(UEB[y.id].n)}<small>${y.fertig.length} von ${y.s} Sätzen</small></button>`).join('')}</div>
-  <div class="uebkopf"><div><p class="leise klein">Übung ${laufend.i + 1} von ${laufend.u.length}</p><h1>${esc(e.n)}</h1></div><button class="knopf zweit" style="width:auto" data-a="beenden">Beenden</button></div>
+  <div class="uebkopf"><div><p class="leise klein">Übung ${laufend.i + 1} von ${laufend.u.length}, <span class="zahl" id="seit">${seitText()}</span></p><h1>${esc(e.n)}</h1></div><button class="knopf zweit" style="width:auto" data-a="beenden">Beenden</button></div>
   <div class="neben"><button class="bild" data-a="info" data-w="${esc(x.id)}" aria-label="So geht ${esc(e.n)}">${bild(e, 0)}${ohneBild(e) ? '' : bild(e, 1)}</button>${koerper()}</div>
   ${x.fertig.length ? '' : aufwaermen(x, e)}
   <div class="saetze zahl">${Array.from({ length: Math.max(x.s, x.fertig.length) }, (_, i) => x.fertig[i] ? `<button class="fertig ${k === i ? 'korr' : ''}" data-a="korrigiere" data-w="${i}" aria-label="Satz ${i + 1} ändern, ${satzText(x.fertig[i])}">${kg(x.fertig[i].kg)} × ${x.fertig[i].wdh}</button>` : `<span class="${i === x.fertig.length ? 'jetzt' : ''}">Satz ${i + 1}</span>`).join('')}</div>
@@ -70,7 +77,7 @@ BLAETTER.tausch = b => {
 };
 BLAETTER.pause = () => blattHtml('Pausenlänge', `<h2>Pause zwischen den Sätzen</h2><div class="stapel">
   <div class="wahl pausen">${PAUSEN.map(s => `<button class="zahl" data-a="pause" data-w="${s}" aria-pressed="${profil.pause === s}">${minSek(s)}</button>`).join('')}<button data-a="pause" data-w="0" aria-pressed="${!profil.pause}">Nach Übung</button></div>
-  <p class="leise klein">Gilt für alle Übungen, auch in der nächsten Einheit. „Nach Übung“ heißt 2:00 bei großen und 1:15 bei kleinen Übungen.</p>
+  <p class="leise klein">Gilt für alle Übungen, auch in der nächsten Einheit. „Nach Übung“ heißt 2:00 bei großen und 1:15 bei kleinen Übungen. Nach Aufwärmsätzen sind es immer ${minSek(AUFWAERMPAUSE)}.</p>
   <button class="knopf zweit" data-a="zu">Schließen</button></div>`);
 BLAETTER.info = b => {
   const e = UEB[b.id], v = sitzungen(b.id).filter(s => s.datum).slice(0, 20).reverse().map(s => ({ datum: s.datum, wert: besterSatz(s.saetze, e).kg })), eigen = ohneBild(e);
@@ -92,7 +99,7 @@ BLAETTER.geschafft = b => { const t = hole(b.id); return blattHtml('Geschafft', 
   <p>${mehrzahl(satzZahl(t.u), 'Satz', 'Sätze')} in ${mehrzahl(Math.max(1, Math.round(t.dauer / 60)), 'Minute', 'Minuten')}.</p>
   ${b.mehr.length ? `<div><strong>Stärker als beim letzten Mal</strong>${b.mehr.map(m => `<p class="dran">${esc(m)}</p>`).join('')}</div>` : ''}
   <button class="knopf" data-a="seite2">Fertig</button></div>`); };
-BLAETTER.einheit = b => { const t = hole(b.id); return blattHtml(t.name, `<h2>${esc(t.name)}</h2><p class="leise">${datumText(t.datum, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+BLAETTER.einheit = b => { const t = hole(b.id); return blattHtml(t.name, `<h2>${esc(t.name)}</h2><p class="leise">${datumText(t.datum, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${t.dauer ? `, ${mehrzahl(Math.max(1, Math.round(t.dauer / 60)), 'Minute', 'Minuten')}` : ''}</p>
   ${t.u.map(x => `<div class="posten"><span><strong>${esc(UEB[x.id].n)}</strong><small class="zahl">${x.saetze.map(satzText).join(', ')}</small></span></div>`).join('')}
   <div class="stapel" style="margin-top:14px"><button class="knopf zweit" data-a="zu">Schließen</button><button class="loesch" data-a="einheitweg" data-w="${esc(t.id)}">Training löschen</button></div>`); };
 
@@ -122,14 +129,16 @@ Object.assign(tun, {
     else {
       x.fertig.push({ kg: x.kg, wdh: x.wdh }); setzeNaechsten(x);
       zustand.puls = [...e.p, ...e.h];
-      laufend.pauseAb = Date.now(); laufend.pauseBis = laufend.pauseAb + pauseFuer(e, profil.pause) * 1000;
-      ton ||= new AudioContext(); ton.resume();
+      pausiere(pauseFuer(e, profil.pause));
     }
     sichereLauf();
   },
   korrigiere: w => beiAkt(x => { if (laufend.korr === +w) { laufend.korr = null; return; } laufend.korr = +w; Object.assign(x, x.fertig[w]); }),
   satzweg: () => beiAkt(x => { x.fertig.splice(laufend.korr, 1); laufend.korr = null; }),
-  warm: w => beiAkt(x => { x.warm = [0, 1, 2].map(i => !!x.warm?.[i] !== (i === +w)); }),
+  warm: w => beiAkt(x => {
+    x.warm = [0, 1, 2].map(i => !!x.warm?.[i] !== (i === +w));
+    if (x.warm[w]) pausiere(AUFWAERMPAUSE, true); else if (laufend.pauseWarm) laufend.pauseBis = 0;
+  }),
   naechste: () => {
     const n = laufend.u.length;
     for (let j = 1; j <= n; j++) { const k = (laufend.i + j) % n; if (laufend.u[k].fertig.length < laufend.u[k].s) { laufend.i = k; break; } }
@@ -140,7 +149,7 @@ Object.assign(tun, {
   pause: w => {
     profil = setze({ ...profil, pause: +w }); zustand.blatt = null;
     // Eine laufende Pause bekommt die neue Länge, gezählt ab dem Satz
-    if (laufend.pauseBis > Date.now() && laufend.pauseAb) { laufend.pauseBis = laufend.pauseAb + pauseFuer(UEB[akt().id], +w) * 1000; sichereLauf(); }
+    if (laufend.pauseBis > Date.now() && laufend.pauseAb && !laufend.pauseWarm) { laufend.pauseBis = laufend.pauseAb + pauseFuer(UEB[akt().id], +w) * 1000; sichereLauf(); }
   },
   tausch: () => zeige('tausch'),
   dauer: w => { zustand.blatt.immer = !!w; },
@@ -165,6 +174,7 @@ Object.assign(tun, {
   einheitweg: w => { const alt = loesche(w); zustand.blatt = null; melde('Training gelöscht', () => setze(alt)); }
 });
 setInterval(() => {
+  const seit = laufend && document.getElementById('seit'); if (seit && seit.textContent !== seitText()) seit.textContent = seitText();
   if (!laufend?.pauseBis) return;
   if (Date.now() < laufend.pauseBis) { const el = document.getElementById('uhr'); if (el) el.textContent = uhrText(); return; }
   laufend.pauseBis = 0; sichereLauf();
