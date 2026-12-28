@@ -4,15 +4,40 @@ const jetztMahl = () => { const h = new Date().getHours(); return h < 10 ? 'frue
 const mahlWahl = m => `<label class="feld">Mahlzeit<select data-wechsel="mahl" id="mahl">${Object.entries(MAHLZEITEN).map(([k, t]) => `<option value="${k}" ${k === m ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
 const feld = (id, titel, wert, art = 'decimal') => `<label class="feld">${titel}<input id="${id}" autocomplete="off" ${art ? `inputmode="${art}"` : 'maxlength="120"'} data-tippt="blatt" data-feld="${id}" value="${esc(typeof wert === 'number' ? kg(wert).replace(/\./g, '') : wert ?? '')}"></label>`;
 
+// ---------- Übersicht: Teller und Makros ----------
+const rund = n => kg(Math.round(n));
+// Der Tellerrand füllt sich, jede Mahlzeit ist ein eigenes Stück
+function teller(l, s) {
+  const ziel = profil.kcal, rest = Math.round(ziel - s.kcal), ganz = Math.max(ziel, s.kcal);
+  const teile = Object.keys(MAHLZEITEN).map(m => summe(l.filter(x => x.mahl === m)).kcal).filter(k => k > 0);
+  let ab = 0;
+  const rand = teile.map(k => { const w = k / ganz * 100, stueck = `<circle class="gegessen" cx="120" cy="120" r="101" pathLength="100" stroke-dasharray="${Math.max(.6, w - (teile.length > 1 ? .8 : 0)).toFixed(2)} 100" stroke-dashoffset="${(-ab).toFixed(2)}"/>`; ab += w; return stueck; }).join('');
+  return `<div class="tisch">
+  <svg class="besteck" viewBox="0 0 30 150" aria-hidden="true"><path d="M5 6v30a10 10 0 0 0 20 0V6M15 6v138"/></svg>
+  <div class="teller"><svg viewBox="0 0 240 240" role="img" aria-label="${rund(s.kcal)} von ${kg(ziel)} Kilokalorien gegessen"><circle class="rand" cx="120" cy="120" r="101"/><g transform="rotate(-90 120 120)">${rand}</g><circle class="mulde" cx="120" cy="120" r="82"/></svg>
+   <p><b class="zahl">${rund(Math.abs(rest))}</b><span>${rest >= 0 ? 'kcal übrig' : 'kcal über dem Ziel'}</span><small class="zahl">${rund(s.kcal)} von ${kg(ziel)} gegessen</small></p></div>
+  <svg class="besteck" viewBox="0 0 30 150" aria-hidden="true"><path d="M11 144V6c11 6 14 34 13 74H11"/></svg></div>`;
+}
+const makros = s => `<div class="makros">${[['e', 'Eiweiß'], ['k', 'Kohlenhydrate'], ['f', 'Fett']].map(([m, name]) => {
+  const ziel = profil[m], rest = Math.round(ziel) - Math.round(s[m]);
+  return `<div class="makro ${m}"><strong>${name}</strong><span class="zahl">${rund(s[m])} g gegessen</span><span class="zahl uebrig">${rest >= 0 ? `${kg(rest)} g übrig` : `${kg(-rest)} g über dem Ziel`}</span><div class="balken"><i style="width:${Math.min(100, s[m] / ziel * 100).toFixed(1)}%"></i></div></div>`;
+}).join('')}</div>`;
+const WEG = { foto: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', zuletzt: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>', suche: '<circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 5 5"/>', barcode: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M17.5 6v12M20 6v12"/>' };
+const wegBild = w => `<svg viewBox="0 0 24 24" aria-hidden="true">${WEG[w]}</svg>`;
+const essenZeile = x => `<button class="posten" data-a="${x.offen ? 'schaetzen' : 'eintragAuf'}" data-w="${esc(x.id)}">${x.foto ? `<img data-foto="${esc(x.id)}" alt="">` : ''}<span><strong>${esc(x.offen ? x.notiz || 'Foto ohne Notiz' : x.name)}</strong>${x.offen ? '<small class="eintragen">Werte eintragen</small>' : `<small>${x.einheit === 'piece' && x.menge === 1 ? '' : `${kg(x.menge)} ${EINHEIT[x.einheit]}, `}${kg(x.e)} g Eiweiß</small>`}</span>${x.offen ? '' : `<span class="zahl">${x.ca ? 'ca. ' : ''}${kg(x.kcal)} kcal</span>`}</button>`;
+const essenGruppen = l => Object.entries(MAHLZEITEN).map(([m, name]) => {
+  const teil = l.filter(x => x.mahl === m), kcal = summe(teil).kcal;
+  return teil.length ? `<section class="gang"><h3><span>${name}</span>${kcal ? `<span class="zahl">${rund(kcal)} kcal</span>` : ''}</h3>${teil.map(essenZeile).join('')}</section>` : '';
+}).join('');
+
 SEITEN.essen = () => {
-  const tag = zustand.tag, l = essenAm(tag), s = summe(l), rest = Math.round(profil.kcal - s.kcal), offen = liste('essen').filter(x => x.offen), heute = tag === isoTag();
+  const tag = zustand.tag, l = essenAm(tag), s = summe(l), offen = liste('essen').filter(x => x.offen), heute = tag === isoTag(), offenHeute = l.filter(x => x.offen).length;
   return `<div class="essen">
-  <div class="kopf"><div class="tagwahl"><button data-a="tag" data-w="-1" aria-label="Tag davor">‹</button><p class="leise">${heute ? 'Heute, ' : ''}${datumText(tag)}</p><button data-a="tag" data-w="1" aria-label="Tag danach" ${heute ? 'disabled' : ''}>›</button></div>
-  <h1 style="margin-top:12px">${!l.length ? 'Was gab es Gutes?' : rest >= 0 ? `Noch ${kg(rest)} kcal übrig` : `${kg(s.kcal)} kcal gegessen`}</h1></div>
-  <div class="block">${essenKurz(tag)}</div>
-  <div class="wege"><label class="foto datei">${breit.matches ? 'Foto hinzufügen' : 'Essen fotografieren'}<input type="file" accept="image/*" data-datei="foto"></label><button data-a="sucheEssen" data-w="zuletzt">Zuletzt</button><button data-a="sucheEssen" data-w="suche">Suchen</button><button data-a="scanne">Barcode</button></div>
+  <div class="kopf tagwahl"><button data-a="tag" data-w="-1" aria-label="Tag davor">‹</button><div><h1>${heute ? 'Heute' : datumText(tag, { weekday: 'long' })}</h1><p class="leise klein">${heute ? datumText(tag) : datumText(tag, { day: 'numeric', month: 'long' })}</p></div><button data-a="tag" data-w="1" aria-label="Tag danach" ${heute ? 'disabled' : ''}>›</button></div>
+  <div class="block uebersicht">${teller(l, s)}${offenHeute ? `<p class="offen klein">${mehrzahl(offenHeute, 'Foto zählt', 'Fotos zählen')} noch nicht mit</p>` : ''}${makros(s)}</div>
+  <div class="wege"><label class="foto datei"><span>${wegBild('foto')}${breit.matches ? 'Foto hinzufügen' : 'Essen fotografieren'}</span><input type="file" accept="image/*" data-datei="foto"></label><button data-a="sucheEssen" data-w="zuletzt">${wegBild('zuletzt')}Zuletzt</button><button data-a="sucheEssen" data-w="suche">${wegBild('suche')}Suchen</button><button data-a="scanne">${wegBild('barcode')}Barcode</button></div>
   <div class="rechts block"><h2>${heute ? 'Heute gegessen' : 'An diesem Tag gegessen'}</h2>
-  ${l.map(x => `<button class="posten" data-a="${x.offen ? 'schaetzen' : 'eintragAuf'}" data-w="${esc(x.id)}">${x.foto ? `<img data-foto="${esc(x.id)}" alt="">` : ''}<span><strong>${esc(x.offen ? x.notiz || 'Foto ohne Notiz' : x.name)}</strong><small>${MAHLZEITEN[x.mahl]}${x.offen ? '' : `, ${x.einheit === 'piece' && x.menge === 1 ? '' : `${kg(x.menge)} ${EINHEIT[x.einheit]}, `}${kg(x.e)} g Eiweiß`}</small>${x.offen ? '<small class="eintragen">Werte eintragen</small>' : ''}</span>${x.offen ? '' : `<span class="zahl">${x.ca ? 'ca. ' : ''}${kg(x.kcal)} kcal</span>`}</button>`).join('') || '<p class="leise" style="margin-top:10px">Noch nichts eingetragen. Du musst auch nicht.</p>'}
+  ${essenGruppen(l) || '<p class="leise" style="margin-top:10px">Noch nichts eingetragen. Du musst auch nicht.</p>'}
   ${offen.length && breit.matches ? `<div class="stapel" style="border-top:1px solid var(--linie);padding-top:14px"><button class="knopf" data-a="bereitlegen">${mehrzahl(offen.length, 'Foto', 'Fotos')} für Claude bereitlegen</button><label class="knopf zweit datei">Schätzung einlesen<input type="file" accept=".json,application/json" data-datei="schaetzung"></label><p class="leise klein">Für mehrere Fotos auf einmal: Leg sie in den Ordner „Essensfotos“, bitte Claude um die Schätzung und lies dann die Datei schaetzung.json ein. Einzelne Fotos trägst du direkt oben ein.</p></div>` : ''}
   </div></div>`;
 };

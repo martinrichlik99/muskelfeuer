@@ -275,3 +275,35 @@ main:has(>.bau),main:has(>.heute){scrollbar-gutter:stable}
   .neben .bild{height:clamp(200px,calc(100dvh - 560px),340px)}
 }
 .posten .eintragen{display:inline-block;margin-top:8px;padding:8px 14px;border-radius:999px;background:var(--eis);color:#0f2530;font-weight:700}
+
+/* Seite Essen: Teller, Makros, Mahlzeiten. Nur kühle Farben, Orange bleibt dem Training */
+.essen{--eiweiss:var(--eis);--kohlen:#8fe3c4;--fett:#b9b6f7}
+.essen .kopf{justify-content:space-between;text-align:center}
+.uebersicht{padding:22px 18px 20px}
+.uebersicht .offen{text-align:center;margin-top:12px}
+.tisch{display:flex;justify-content:center;align-items:center;gap:14px}
+.besteck{width:24px;height:122px;flex:none;fill:none;stroke:var(--linie);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.teller{container-type:inline-size;position:relative;flex:0 1 236px;min-width:0}
+.teller svg{display:block;width:100%;height:auto}
+.teller circle{fill:none;stroke-width:22}
+.teller .rand{stroke:var(--hoch)}
+.teller .gegessen{stroke:var(--eis)}
+.teller .mulde{fill:var(--grund);stroke:none}
+.teller p{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.teller b{font-size:min(46px,19.5cqw);line-height:1;font-weight:800;letter-spacing:-.04em}
+.teller span{font-weight:600;font-size:min(16px,6.8cqw)}
+.teller small{font-size:clamp(11px,5.5cqw,13px);line-height:1.25;color:var(--leise);margin-top:4px;max-width:min(130px,56cqw)}
+.makros{display:grid;gap:16px;margin-top:24px}
+.makro{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:baseline}
+.makro strong{grid-column:1/-1;font-size:17px}
+.makro span{font-size:15px;color:var(--leise)}
+.makro .uebrig{color:var(--text);font-weight:700}
+.makro .balken{grid-column:1/-1;margin:6px 0 0}
+.makro.e i{background:var(--eiweiss)}.makro.k i{background:var(--kohlen)}.makro.f i{background:var(--fett)}
+.wege svg{width:26px;height:26px;fill:none;stroke:var(--eis);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wege button{align-content:center;gap:4px;min-height:78px}
+.wege .foto span{display:flex;align-items:center;gap:10px}
+.wege .foto svg{stroke:currentColor}
+.gang{margin-top:18px}
+.gang h3{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:15px;font-weight:700;color:var(--eis)}
+@container (min-width:800px){.essen .kopf{justify-content:center;gap:28px}.essen .kopf>div{min-width:240px}}
