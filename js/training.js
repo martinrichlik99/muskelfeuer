@@ -1,5 +1,6 @@
 // Training: Einheit führen, Übung tauschen, Verlauf
-const uhrText = () => { const s = Math.max(0, Math.ceil((laufend.pauseBis - Date.now()) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const minSek = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const uhrText = () => minSek(Math.max(0, Math.ceil((laufend.pauseBis - Date.now()) / 1000)));
 const sichereLauf = () => setzeSonst('laufend', laufend).catch(() => {});
 const akt = () => laufend.u[laufend.i];
 let ton, wach = null, wachFragt = false;
@@ -34,6 +35,10 @@ function aufwaermen(x, e) {
   const l = aufwaermsaetze(e, x.kg);
   return l.length ? `<div class="warm" role="group" aria-label="Aufwärmsätze, zählen nicht mit"><span class="leise">Aufwärmen</span>${l.map((s, i) => `<button class="zahl" data-a="warm" data-w="${i}" aria-pressed="${!!x.warm?.[i]}"><i aria-hidden="true"></i>${s.kg ? `${kg(s.kg)} kg × ${s.wdh}` : 'locker, 8 Wdh.'}</button>`).join('')}</div>` : '';
 }
+// Steht immer da, damit beim Start der Pause nichts verrutscht
+const pausenLeiste = () => laufend.pauseBis > Date.now()
+  ? `<div class="pause"><button class="dauer" data-a="pausenwahl" aria-label="Pausenlänge ändern">Pause <span class="zahl" id="uhr">${uhrText()}</span></button><button data-a="weiter">Pause beenden</button></div>`
+  : `<div class="pause"><span>Satzpause</span><button class="zahl" data-a="pausenwahl" aria-label="Pausenlänge ändern, jetzt ${minSek(pauseFuer(UEB[akt().id], profil.pause))} Minuten">${minSek(pauseFuer(UEB[akt().id], profil.pause))} Min.</button></div>`;
 function einheit() {
   const x = akt(), e = UEB[x.id], alle = x.fertig.length >= x.s, k = laufend.korr, offen = laufend.u.some(y => y.fertig.length < y.s && y !== x);
   return `<div class="training">
@@ -45,7 +50,7 @@ function einheit() {
   <div class="stell"><div><label class="leise klein" for="kg">${e.hilfe ? "Kilo Unterstützung" : "Kilo"}</label><input id="kg" inputmode="decimal" autocomplete="off" data-tippt="satzKg" value="${kg(x.kg)}"><div class="pm"><button data-a="kg" data-w="-1" aria-label="Weniger Kilo">−</button><button data-a="kg" data-w="1" aria-label="Mehr Kilo">+</button></div></div>
   <div><label class="leise klein" for="wdh">Wdh., Ziel ${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`}</label><input id="wdh" inputmode="numeric" autocomplete="off" data-tippt="satzWdh" value="${x.wdh}"><div class="pm"><button data-a="wdh" data-w="-1" aria-label="Eine Wiederholung weniger">−</button><button data-a="wdh" data-w="1" aria-label="Eine Wiederholung mehr">+</button></div></div></div>
   <p class="leise klein">${esc(x.grund)}</p>
-  ${laufend.pauseBis > Date.now() ? `<div class="pause"><span>Pause <span class="zahl" id="uhr">${uhrText()}</span></span><button data-a="weiter">Pause beenden</button></div>` : ''}
+  ${pausenLeiste()}
   ${k != null ? `<button class="knopf" data-a="satz">Satz ${k + 1} ändern</button><button class="knopf zweit" data-a="satzweg">Satz ${k + 1} löschen</button>`
     : alle ? `<button class="knopf" data-a="${offen ? 'naechste' : 'beenden'}">${offen ? 'Nächste Übung' : 'Training abschließen'}</button>` : `<button class="knopf" data-a="satz">Satz ${x.fertig.length + 1} fertig</button>`}
   <div class="zwei">${alle ? '<button class="knopf zweit" data-a="satz">Satz anhängen</button>' : '<button class="knopf zweit" data-a="tausch">Übung tauschen</button>'}<button class="knopf zweit" data-a="naechste">${alle ? 'Weiter' : 'Später machen'}</button></div>
@@ -63,6 +68,10 @@ BLAETTER.tausch = b => {
   ${rest.length ? `<h3>Aus der Bibliothek</h3>${rest.slice(0, 12).map(zeile).join('')}` : ''}
   <button class="knopf zweit" style="margin-top:18px" data-a="zu">Abbrechen</button>`);
 };
+BLAETTER.pause = () => blattHtml('Pausenlänge', `<h2>Pause zwischen den Sätzen</h2><div class="stapel">
+  <div class="wahl pausen">${PAUSEN.map(s => `<button class="zahl" data-a="pause" data-w="${s}" aria-pressed="${profil.pause === s}">${minSek(s)}</button>`).join('')}<button data-a="pause" data-w="0" aria-pressed="${!profil.pause}">Nach Übung</button></div>
+  <p class="leise klein">Gilt für alle Übungen, auch in der nächsten Einheit. „Nach Übung“ heißt 2:00 bei großen und 1:15 bei kleinen Übungen.</p>
+  <button class="knopf zweit" data-a="zu">Schließen</button></div>`);
 BLAETTER.info = b => {
   const e = UEB[b.id], v = sitzungen(b.id).filter(s => s.datum).slice(0, 20).reverse().map(s => ({ datum: s.datum, wert: besterSatz(s.saetze, e).kg })), eigen = ohneBild(e);
   return blattHtml(e.n, `<h2>${esc(e.n)}</h2><div class="stapel">${eigen ? '' : `<div class="bild">${bild(e, 0, e.n)}${bild(e, 1)}</div>`}
@@ -113,7 +122,7 @@ Object.assign(tun, {
     else {
       x.fertig.push({ kg: x.kg, wdh: x.wdh }); setzeNaechsten(x);
       zustand.puls = [...e.p, ...e.h];
-      laufend.pauseBis = Date.now() + pauseFuer(e) * 1000;
+      laufend.pauseAb = Date.now(); laufend.pauseBis = laufend.pauseAb + pauseFuer(e, profil.pause) * 1000;
       ton ||= new AudioContext(); ton.resume();
     }
     sichereLauf();
@@ -127,6 +136,12 @@ Object.assign(tun, {
     laufend.korr = null; laufend.pauseBis = 0; oben(); sichereLauf();
   },
   weiter: () => { laufend.pauseBis = 0; sichereLauf(); },
+  pausenwahl: () => zeige('pause'),
+  pause: w => {
+    profil = setze({ ...profil, pause: +w }); zustand.blatt = null;
+    // Eine laufende Pause bekommt die neue Länge, gezählt ab dem Satz
+    if (laufend.pauseBis > Date.now() && laufend.pauseAb) { laufend.pauseBis = laufend.pauseAb + pauseFuer(UEB[akt().id], +w) * 1000; sichereLauf(); }
+  },
   tausch: () => zeige('tausch'),
   dauer: w => { zustand.blatt.immer = !!w; },
   nimm: w => {
@@ -154,5 +169,5 @@ setInterval(() => {
   if (Date.now() < laufend.pauseBis) { const el = document.getElementById('uhr'); if (el) el.textContent = uhrText(); return; }
   laufend.pauseBis = 0; sichereLauf();
   if (ton) [0, .25].forEach(t => { const o = ton.createOscillator(), g = ton.createGain(); o.frequency.value = 880; g.gain.value = .2; o.connect(g).connect(ton.destination); o.start(ton.currentTime + t); o.stop(ton.currentTime + t + .15); });
-  document.querySelector('.pause')?.remove();
+  const leiste = document.querySelector('.pause'); if (leiste) leiste.outerHTML = pausenLeiste();
 }, 500);

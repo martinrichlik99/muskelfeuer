@@ -15,9 +15,11 @@ const r1 = n => Math.round(n * 10) / 10;
 
 const uebungAus = e => { const p = [...new Set(e.pm.map(M))]; return { ...e, p, h: [...new Set(e.sm.map(M))].filter(m => !p.includes(m)) }; };
 const istKlein = e => e.h.length < 2 || ['biceps', 'triceps', 'calves', 'abdominals', 'forearms'].includes(e.p[0]);
-const pauseFuer = e => istKlein(e) ? 75 : 120;
+// Sekunden. Ohne eigene Wahl richtet sich die Pause nach der Übung
+const PAUSEN = [60, 90, 120, 150, 180, 240];
+const pauseFuer = (e, wahl) => wahl || (istKlein(e) ? 75 : 120);
 // Satz 40 s plus Pause, Gerätewechsel 2 min, 5 min Aufwärmen, Aufwärmsätze für zwei Übungen
-const minuten = (u, UEB) => u.length ? Math.round((u.reduce((a, x) => a + x.s * (40 + pauseFuer(UEB[x.id])) + 120, 300) + Math.min(2, u.length) * 180) / 300) * 5 : 0;
+const minuten = (u, UEB, pause) => u.length ? Math.round((u.reduce((a, x) => a + x.s * (40 + pauseFuer(UEB[x.id], pause)) + 120, 300) + Math.min(2, u.length) * 180) / 300) * 5 : 0;
 function deckung(u, UEB) {
   const d = {};
   for (const x of u) {
@@ -178,4 +180,4 @@ function leseWerte(text) {
   return w.kcal ? w : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
+if (typeof module !== 'undefined') module.exports = { pauseFuer, aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
