@@ -33,7 +33,7 @@ function ohneEinheit() {
 // Verschwindet nach dem ersten Arbeitssatz
 function aufwaermen(x, e) {
   const l = aufwaermsaetze(e, x.kg);
-  return l.length ? `<div class="warm" role="group" aria-label="Aufwärmsätze, zählen nicht mit"><span class="leise">Aufwärmen</span>${l.map((s, i) => `<button class="zahl" data-a="warm" data-w="${i}" aria-pressed="${!!x.warm?.[i]}"><i aria-hidden="true"></i>${s.kg ? `${kg(s.kg)} kg × ${s.wdh}` : 'locker, 8 Wdh.'}</button>`).join('')}</div>` : '';
+  return l.length ? `<div class="warm" role="group" aria-label="Aufwärmsätze, zählen nicht mit"><span class="leise">Aufwärmen</span>${l.map((s, i) => `<button class="zahl" data-a="warm" data-w="${i}" aria-pressed="${!!x.warm?.[i]}"><i aria-hidden="true"></i>${s.kg ? `${kg(s.kg)} kg × ${s.wdh}` : `locker × ${s.wdh}`}</button>`).join('')}</div>` : '';
 }
 // Steht immer da, damit beim Start der Pause nichts verrutscht
 const pausenLeiste = () => laufend.pauseBis > Date.now()
