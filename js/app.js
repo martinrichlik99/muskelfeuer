@@ -1,5 +1,5 @@
 // Gerüst: Zustand, Zeichnen, Klicks, Blätter, Startseite
-const VERSION = '0.9.4';
+const VERSION = '0.9.5';
 const IMG = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const zustand = { seite: 'heute', tag: isoTag(), blatt: null, puls: [], meldung: null };
 const tun = {}, BLAETTER = {}, SEITEN = {}, DATEI = {}, FELD = {};

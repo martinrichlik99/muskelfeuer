@@ -50,7 +50,7 @@ function einheit() {
   const x = akt(), e = UEB[x.id], alle = x.fertig.length >= x.s, k = laufend.korr, offen = laufend.u.some(y => y.fertig.length < y.s && y !== x);
   return `<div class="training">
   <div class="liste"><h2 style="padding:0 14px 10px">${esc(laufend.name)}</h2>${laufend.u.map((y, i) => `<button data-a="gehe" data-w="${i}" class="${y.fertig.length >= y.s ? 'voll' : ''}" ${i === laufend.i ? 'aria-current="step"' : ''}>${esc(UEB[y.id].n)}<small>${y.fertig.length} von ${y.s} Sätzen</small></button>`).join('')}</div>
-  <div class="uebkopf"><div><p class="leise klein">Übung ${laufend.i + 1} von ${laufend.u.length}, <span class="zahl" id="seit">${seitText()}</span></p><h1>${esc(e.n)}</h1></div><button class="knopf zweit" style="width:auto" data-a="beenden">Beenden</button></div>
+  <div class="uebkopf"><div><div class="blaettern leise klein"><button data-a="gehe" data-w="${laufend.i - 1}" aria-label="Vorige Übung" ${laufend.i ? '' : 'disabled'}>‹</button><button class="zahl" data-a="uebungen" aria-label="Alle Übungen, jetzt ${laufend.i + 1} von ${laufend.u.length}">${laufend.i + 1} von ${laufend.u.length}</button><button data-a="gehe" data-w="${laufend.i + 1}" aria-label="Nächste Übung ansehen" ${laufend.i < laufend.u.length - 1 ? '' : 'disabled'}>›</button><span class="zahl" id="seit">${seitText()}</span></div><h1>${esc(e.n)}</h1></div><button class="knopf zweit" style="width:auto" data-a="beenden">Beenden</button></div>
   <div class="neben"><button class="bild" data-a="info" data-w="${esc(x.id)}" aria-label="So geht ${esc(e.n)}">${bild(e, 0)}${ohneBild(e) ? '' : bild(e, 1)}</button>${koerper()}</div>
   ${x.fertig.length ? '' : aufwaermen(x, e)}
   <div class="saetze zahl">${Array.from({ length: Math.max(x.s, x.fertig.length) }, (_, i) => x.fertig[i] ? `<button class="fertig ${k === i ? 'korr' : ''}" data-a="korrigiere" data-w="${i}" aria-label="Satz ${i + 1} ändern, ${satzText(x.fertig[i])}">${kg(x.fertig[i].kg)} × ${x.fertig[i].wdh}</button>` : `<span class="${i === x.fertig.length ? 'jetzt' : ''}">Satz ${i + 1}</span>`).join('')}</div>
@@ -75,6 +75,10 @@ BLAETTER.tausch = b => {
   ${rest.length ? `<h3>Aus der Bibliothek</h3>${rest.slice(0, 12).map(zeile).join('')}` : ''}
   <button class="knopf zweit" style="margin-top:18px" data-a="zu">Abbrechen</button>`);
 };
+// Zurückblättern: alle Übungen dieser Einheit mit den gemachten Sätzen
+BLAETTER.uebungen = () => blattHtml('Alle Übungen', `<h2>${esc(laufend.name)}</h2>
+  ${laufend.u.map((y, i) => `<button class="posten" data-a="gehe" data-w="${i}" ${i === laufend.i ? 'aria-current="step"' : ''}><span><strong>${i + 1}. ${esc(UEB[y.id].n)}</strong><small class="zahl">${y.fertig.map(satzText).join(', ') || 'Noch kein Satz'}</small></span><span class="leise klein zahl">${y.fertig.length} von ${y.s}</span></button>`).join('')}
+  <button class="knopf zweit" style="margin-top:14px" data-a="zu">Schließen</button>`);
 BLAETTER.pause = () => blattHtml('Pausenlänge', `<h2>Pause zwischen den Sätzen</h2><div class="stapel">
   <div class="wahl pausen">${PAUSEN.map(s => `<button class="zahl" data-a="pause" data-w="${s}" aria-pressed="${profil.pause === s}">${minSek(s)}</button>`).join('')}<button data-a="pause" data-w="0" aria-pressed="${!profil.pause}">Nach Übung</button></div>
   <p class="leise klein">Gilt für alle Übungen, auch in der nächsten Einheit. „Nach Übung“ heißt 2:00 bei großen und 1:15 bei kleinen Übungen. Nach Aufwärmsätzen sind es immer ${minSek(AUFWAERMPAUSE)}.</p>
@@ -118,7 +122,8 @@ Object.assign(tun, {
     laufend = { start: Date.now(), planId: p.id, name: p.name, i: 0, pauseBis: 0, korr: null, u: p.u.map(eintrag) };
     sichereLauf();
   },
-  gehe: w => { laufend.i = +w; laufend.korr = null; sichereLauf(); },
+  gehe: w => { laufend.i = +w; laufend.korr = null; zustand.blatt = null; oben(); sichereLauf(); },
+  uebungen: () => zeige('uebungen'),
   kg: w => beiAkt(x => x.kg = Math.max(0, x.kg + w * schritt(UEB[x.id]))),
   wdh: w => beiAkt(x => x.wdh = Math.max(1, x.wdh + +w)),
   satz: () => {

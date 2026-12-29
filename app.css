@@ -331,3 +331,12 @@ main:has(>.bau),main:has(>.heute){scrollbar-gutter:stable}
   .pause{padding:5px 5px 5px 18px}
   .training>.knopf{min-height:52px}.zwei .knopf{min-height:46px}
 }
+/* Blättern zwischen den Übungen, am Mac steht die Liste daneben */
+.blaettern{display:flex;align-items:center;gap:2px;margin:-4px 0 2px -8px}
+.blaettern button{position:relative;min-width:34px;min-height:32px;padding:0 6px;border-radius:10px;text-align:center;font-weight:600;color:var(--text)}
+.blaettern button::after{content:"";position:absolute;inset:-6px 0}
+.blaettern button:not(.zahl){font-size:24px;line-height:1}
+.blaettern button:disabled{opacity:.3}
+.blaettern button.zahl{background:var(--hoch);padding:0 12px}
+.blaettern span{margin-left:8px;white-space:nowrap}
+.posten[aria-current=step] strong{color:var(--eis)}
