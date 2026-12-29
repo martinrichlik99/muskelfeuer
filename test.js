@@ -64,9 +64,15 @@ for (const t of ['150 kcal, 19 g Eiweiß, 1 g KH, 8 g Fett', 'Kalorien: ca. 150 
   a.deepEqual(K.leseWerte(t), W, t);
 a.equal(K.leseWerte('1.250 kcal, 40,5 g Eiweiß').kcal, 1250); a.equal(K.leseWerte('1.250 kcal, 40,5 g Eiweiß').e, 40.5); a.equal(K.leseWerte('Das kann ich nicht erkennen.'), null);
 // Trainerpläne: höchstens 90 Minuten, alle Übungen vorhanden
-const P = new Function('SEITEN', 'BLAETTER', 'document', 'FELD', 'tun', fs.readFileSync('js/plaene.js', 'utf8') + ';return {PLAN_A,PLAN_B,VORSCHLAG}')({}, {}, { addEventListener() {} }, {}, {});
+const P = new Function('SEITEN', 'BLAETTER', 'document', 'FELD', 'tun', fs.readFileSync('js/plaene.js', 'utf8') + ';return {PLAN_A,PLAN_B,PLAN_KB,VORSCHLAG}')({}, {}, { addEventListener() {} }, {}, {});
 { const gross = Object.values(UEB).find(e => K.pauseFuer(e) === 120), klein = Object.values(UEB).find(e => K.pauseFuer(e) === 75); a.ok(gross && klein); a.equal(K.pauseFuer(klein, 180), 180); a.equal(K.pauseFuer(gross, 0), 120); a.equal(K.minuten([{ id: gross.id, s: 10 }], UEB, 180) - K.minuten([{ id: gross.id, s: 10 }], UEB), 10); }
 for (const [name, u] of Object.entries(P)) { a.ok(u.every(y => UEB[y.id]), name); a.ok(K.minuten(u, UEB) <= 90); console.log(name, K.minuten(u, UEB), 'Minuten'); }
+// Kettlebell: nur die Stufen, die es gibt, und etwa 30 Minuten
+{ const g = UEB.Goblet_Squat, x = { s: 3, von: 10, bis: 12 }, l = (kg, wdh) => [{ von: 10, bis: 12, plan: 3, saetze: [1, 2, 3].map(() => ({ kg, wdh })) }];
+  a.deepEqual([K.kgWeiter(g, 14, 1), K.kgWeiter(g, 14, -1), K.kgWeiter(g, 12.5, 1), K.kgWeiter(g, 2, -1), K.kgWeiter(UEB.Barbell_Squat, 50, 1)], [17, 11, 14, 0, 52.5]);
+  a.equal(K.vorschlag(x, g, l(17, 12)).kg, 20); a.match(K.vorschlag(x, g, l(17, 12)).grund, /3 kg mehr/); a.equal(K.vorschlag(x, g, l(20, 12)).kg, 20);
+  a.equal(K.vorschlag(x, g, [...l(17, 7), ...l(17, 7), ...l(17, 7)]).kg, 14);
+  a.deepEqual(K.aufwaermsaetze(g, 14).map(y => y.kg), [5, 8, 11]); a.equal(K.minuten(P.PLAN_KB, UEB, 45), 30); }
 // Abgleich: Verschlüsselung und Vorrang
 (async () => {
   const S = new Function('BLAETTER', 'tun', fs.readFileSync('js/sync.js', 'utf8') + ';return {leiteSchluesselAb,verschluessle,entschluessle,wolkenId,gewinnt,zuB64}')({}, {});
