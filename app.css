@@ -71,7 +71,12 @@ h2{font-size:19px;font-weight:700;letter-spacing:-.01em}
 .uebkopf h1{font-size:28px}
 .bild{position:relative;border-radius:22px;overflow:hidden;background:#fff;aspect-ratio:3/2}
 .bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.bild img+img{animation:wechsel 2.4s steps(1) infinite}
+.bild img+img{animation:wechsel 4s steps(1) infinite}
+.ablauf{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ablauf figure{position:relative;margin:0;border-radius:22px;overflow:hidden;background:#fff;aspect-ratio:3/2}
+.ablauf img{display:block;width:100%;height:100%;object-fit:cover}
+.ablauf figcaption{position:absolute;left:10px;bottom:10px;padding:4px 12px;border-radius:999px;background:var(--grund);color:var(--text);font-size:14px;font-weight:600}
+a.knopf{text-decoration:none}
 @keyframes wechsel{50%{opacity:0}}
 .neben{display:grid;grid-template-columns:minmax(0,1fr) 146px;gap:12px}
 .neben .bild{aspect-ratio:auto}

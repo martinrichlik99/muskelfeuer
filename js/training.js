@@ -89,9 +89,10 @@ BLAETTER.pause = () => blattHtml('Pausenlänge', `<h2>Pause zwischen den Sätzen
   <button class="knopf zweit" data-a="zu">Schließen</button></div>`);
 BLAETTER.info = b => {
   const e = UEB[b.id], v = sitzungen(b.id).filter(s => s.datum).slice(0, 20).reverse().map(s => ({ datum: s.datum, wert: besterSatz(s.saetze, e).kg })), eigen = ohneBild(e);
-  return blattHtml(e.n, `<h2>${esc(e.n)}</h2><div class="stapel">${eigen ? '' : `<div class="bild">${bild(e, 0, e.n)}${bild(e, 1)}</div>`}
+  return blattHtml(e.n, `<h2>${esc(e.n)}</h2><div class="stapel">${eigen ? '' : `<div class="ablauf">${[0, 1].map(i => `<figure>${bild(e, i, `${e.n}, Position ${i + 1}`)}<figcaption>Position ${i + 1}</figcaption></figure>`).join('')}</div>`}
   <p class="klein"><strong>${e.p.map(m => NAME[m]).join(', ')}</strong>${e.h.length ? `<span class="leise">, hilft mit: ${e.h.map(m => NAME[m]).join(', ')}</span>` : ''}<br><span class="leise">${esc(e.g)}</span></p>
   ${e.s.length ? `<ol class="schritte">${e.s.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+  <a class="knopf zweit" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n + ' richtige Ausführung')}">Bewegung auf YouTube suchen</a>
   <h3 style="margin:0">Dein Verlauf</h3><p class="klein">${zuletzt(b.id)}</p>${v.some(p => p.wert) ? kurve(v, 'kg') : ''}
   ${videoTeil(b.id, '')}
   <button class="knopf zweit" data-a="zu">Schließen</button></div>`);
