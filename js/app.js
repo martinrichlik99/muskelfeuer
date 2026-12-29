@@ -118,7 +118,7 @@ function male() {
   else ziel?.focus({ preventScroll: true });
   gezeichnet = zustand.seite; blattVorher = b?.art; zustand.puls = [];
   app.querySelectorAll('[data-foto]').forEach(async i => { const d = await holeFoto(i.dataset.foto); if (d) i.src = d; });
-  bleibWach();
+  fuelleVideos(app); bleibWach();
 }
 let meldungUhr;
 function melde(text, zurueck) {
@@ -146,7 +146,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && zustand.blatt) { tun.zu(); male(); } });
 document.addEventListener('change', async e => {
   const d = e.target.dataset;
-  if (d.datei) { const f = [...e.target.files]; e.target.value = ''; if (f.length) { await DATEI[d.datei](f); male(); } }
+  if (d.datei) { const f = [...e.target.files]; e.target.value = ''; if (f.length) { await DATEI[d.datei](f, e.target); male(); } }
   else if (d.wechsel) { FELD[d.wechsel](e.target.value, e.target); male(); }
 });
 document.addEventListener('input', e => { const d = e.target.dataset; if (d.tippt) FELD[d.tippt](e.target.value, e.target); });

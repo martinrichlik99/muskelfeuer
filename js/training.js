@@ -81,6 +81,7 @@ BLAETTER.tausch = b => {
 // Zurückblättern: alle Übungen dieser Einheit mit den gemachten Sätzen
 BLAETTER.uebungen = () => blattHtml('Alle Übungen', `<h2>${esc(laufend.name)}</h2>
   ${laufend.u.map((y, i) => `<button class="posten" data-a="gehe" data-w="${i}" ${i === laufend.i ? 'aria-current="step"' : ''}><span><strong>${i + 1}. ${esc(UEB[y.id].n)}</strong><small class="zahl">${y.fertig.map(s => satzText(s, UEB[y.id])).join(', ') || 'Noch kein Satz'}</small></span><span class="leise klein zahl">${y.fertig.length} von ${y.s}</span></button>`).join('')}
+  ${videosVon(laufend.planId).length ? `<h3>Videos zum Plan</h3>${videoReihe(laufend.planId)}` : ''}
   <button class="knopf zweit" style="margin-top:14px" data-a="zu">Schließen</button>`);
 BLAETTER.pause = () => blattHtml('Pausenlänge', `<h2>Pause zwischen den Sätzen</h2><div class="stapel">
   <div class="wahl pausen">${(laufend.pause ? [45, ...PAUSEN] : PAUSEN).map(s => `<button class="zahl" data-a="pause" data-w="${s}" aria-pressed="${laufPause() === s}">${minSek(s)}</button>`).join('')}${laufend.pause ? '' : `<button data-a="pause" data-w="0" aria-pressed="${!profil.pause}">Nach Übung</button>`}</div>
@@ -92,6 +93,7 @@ BLAETTER.info = b => {
   <p class="klein"><strong>${e.p.map(m => NAME[m]).join(', ')}</strong>${e.h.length ? `<span class="leise">, hilft mit: ${e.h.map(m => NAME[m]).join(', ')}</span>` : ''}<br><span class="leise">${esc(e.g)}</span></p>
   ${e.s.length ? `<ol class="schritte">${e.s.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
   <h3 style="margin:0">Dein Verlauf</h3><p class="klein">${zuletzt(b.id)}</p>${v.some(p => p.wert) ? kurve(v, 'kg') : ''}
+  ${videoTeil(b.id, '')}
   <button class="knopf zweit" data-a="zu">Schließen</button></div>`);
 };
 BLAETTER.beenden = () => {

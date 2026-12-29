@@ -30,6 +30,7 @@ function planbau(p) {
   <section class="planteil">
    <div class="uebungen">${p.u.map((x, i) => zeile(x, i, p.u.length)).join('') || '<div class="leer"><strong>Noch keine Übung</strong><p class="leise">Tippe an der Figur auf einen Muskel, dann siehst du passende Übungen.</p></div>'}</div>
    <button class="knopf dazu" data-a="uebungsblatt">Übung hinzufügen</button>
+   ${videoTeil(p.id)}
    <button class="schalter" data-a="imWechsel" aria-pressed="${!!p.wechsel}"><span>Im Wechsel trainieren<span class="leise klein" style="display:block;font-weight:400">Die App schlägt diese Pläne abwechselnd vor.</span></span><i></i></button>
    <button class="loesch" data-a="planweg">Plan löschen</button>
   </section>

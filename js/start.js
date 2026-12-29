@@ -3,6 +3,7 @@
   // Startdaten mit Zeit 1: jede echte Änderung ist neuer
   setzeViele([{ ...PROFIL_STANDARD }, { id: 'plan-a', typ: 'plan', name: 'Trainer A', pos: 1, wechsel: true, u: PLAN_A }, { id: 'plan-b', typ: 'plan', name: 'Trainer B', pos: 2, wechsel: true, u: PLAN_B }, { id: 'plan-kettlebell', typ: 'plan', name: 'Kettlebell', pos: 3, wechsel: false, pause: 45, u: PLAN_KB }].filter(x => !D.has(x.id)), 1);
   profil = hole('profil'); laufend = await holeSonst('laufend') || null;
+  await ladeVideos().catch(speicherFehler);
   baueUebungen(); male(); if (navigator.standalone) leisteUnten(); tagesSicherung().catch(speicherFehler); starteSync().catch(speicherFehler);
   const fotos = await warte(db.transaction('fotos').objectStore('fotos').getAllKeys());
   fotos.filter(id => !hole(id)?.offen).forEach(loescheFoto);
