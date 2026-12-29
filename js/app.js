@@ -1,5 +1,5 @@
 // Gerüst: Zustand, Zeichnen, Klicks, Blätter, Startseite
-const VERSION = '0.9.5';
+const VERSION = '0.9.6';
 const IMG = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const zustand = { seite: 'heute', tag: isoTag(), blatt: null, puls: [], meldung: null };
 const tun = {}, BLAETTER = {}, SEITEN = {}, DATEI = {}, FELD = {};
@@ -39,8 +39,8 @@ function sitzungen(id) {
   }
   return sitzKarte.get(id) || [];
 }
-const satzText = s => s.kg ? `${kg(s.kg)} kg × ${s.wdh}` : `${s.wdh} Wdh.`;
-const zuletzt = id => { const l = sitzungen(id)[0]; return l ? `<em class="zahl">zuletzt ${satzText(besterSatz(l.saetze, UEB[id]))}${UEB[id].hilfe ? ', mit Hilfe' : ''}</em>` : '<span class="leise">noch nie gemacht</span>'; };
+const satzText = (s, e) => s.kg ? `${kg(s.kg)} kg × ${s.wdh}${e?.sek ? ' s' : ''}` : `${s.wdh} ${e?.sek ? 'Sek.' : 'Wdh.'}`;
+const zuletzt = id => { const l = sitzungen(id)[0]; return l ? `<em class="zahl">zuletzt ${satzText(besterSatz(l.saetze, UEB[id]), UEB[id])}${UEB[id].hilfe ? ', mit Hilfe' : ''}</em>` : '<span class="leise">noch nie gemacht</span>'; };
 
 // ---------- Pläne im Wechsel ----------
 const plaene = () => liste('plan').sort((a, b) => !!b.wechsel - !!a.wechsel || a.pos - b.pos);
@@ -83,7 +83,7 @@ SEITEN.heute = () => {
   <div class="mitte">${koerper()}<div class="legende">kalt <i></i> glüht</div></div>
   <div class="seite" style="display:grid;gap:16px">
     ${laufend ? '<button class="knopf" data-a="seite" data-w="training">Training fortsetzen</button>' : plan ? `<button class="knopf ${heute ? 'zweit' : ''}" data-a="starte" data-w="${esc(plan.id)}">${esc(plan.name)} starten</button>` : '<button class="knopf" data-a="seite" data-w="plaene">Zu den Plänen</button>'}
-    ${u.length ? `<div class="block"><h2>${heute && !laufend ? 'Als Nächstes ' : ''}${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB, profil.pause)} Minuten</h2><ul class="plan">${u.map(x => `<li><span>${esc(UEB[x.id].n)}</span><span class="leise zahl">${x.fertig?.length ? `${x.fertig.length} von ${x.s} Sätzen` : mehrzahl(x.s, 'Satz', 'Sätze')}</span></li>`).join('')}</ul></div>` : ''}
+    ${u.length ? `<div class="block"><h2>${heute && !laufend ? 'Als Nächstes ' : ''}${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB, (laufend || plan)?.pause || profil.pause)} Minuten</h2><ul class="plan">${u.map(x => `<li><span>${esc(UEB[x.id].n)}</span><span class="leise zahl">${x.fertig?.length ? `${x.fertig.length} von ${x.s} Sätzen` : mehrzahl(x.s, 'Satz', 'Sätze')}</span></li>`).join('')}</ul></div>` : ''}
     <button class="block" data-a="essentag" data-w="${isoTag()}">${essenKurz(isoTag())}</button>
     <div class="block wert"><b class="zahl">${wert ?? '–'}</b><p class="leise klein">${wert === null ? 'Tageswert. Heute ist noch nichts eingetragen, und das ist in Ordnung.' : 'Tageswert aus dem, was du heute eingetragen hast.'} ${w ? mehrzahl(w, 'Training', 'Trainings') + ' in den letzten 7 Tagen.' : ''}</p></div>
   </div></div>`;
@@ -118,7 +118,7 @@ function male() {
   else ziel?.focus({ preventScroll: true });
   gezeichnet = zustand.seite; blattVorher = b?.art; zustand.puls = [];
   app.querySelectorAll('[data-foto]').forEach(async i => { const d = await holeFoto(i.dataset.foto); if (d) i.src = d; });
-  bleibWach();
+  fuelleVideos(app); bleibWach();
 }
 let meldungUhr;
 function melde(text, zurueck) {
@@ -146,7 +146,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && zustand.blatt) { tun.zu(); male(); } });
 document.addEventListener('change', async e => {
   const d = e.target.dataset;
-  if (d.datei) { const f = [...e.target.files]; e.target.value = ''; if (f.length) { await DATEI[d.datei](f); male(); } }
+  if (d.datei) { const f = [...e.target.files]; e.target.value = ''; if (f.length) { await DATEI[d.datei](f, e.target); male(); } }
   else if (d.wechsel) { FELD[d.wechsel](e.target.value, e.target); male(); }
 });
 document.addEventListener('input', e => { const d = e.target.dataset; if (d.tippt) FELD[d.tippt](e.target.value, e.target); });

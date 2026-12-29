@@ -1,8 +1,8 @@
 // VERSION bei jeder Veröffentlichung hochzählen, sonst erscheint kein Update-Banner
-const VERSION = 'muskelfeuer-v0.9.5', BILDER = 'muskelfeuer-bilder', BILDER_URL = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/';
+const VERSION = 'muskelfeuer-v0.9.6', BILDER = 'muskelfeuer-bilder', BILDER_URL = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/';
 const DATEIEN = ['./', 'app.css', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/Archivo-normal-100-900-latin.woff2', 'fonts/Archivo-normal-100-900-latin-ext.woff2',
   'daten/uebungen.js', 'daten/foods_bls.js', 'daten/foods_ch.js', 'daten/foods_de.js', 'daten/zxing.min.js',
-  'js/kern.js', 'js/speicher.js', 'js/figur.js', 'js/app.js', 'js/training.js', 'js/plaene.js', 'js/essen.js', 'js/ich.js', 'js/sync.js', 'js/start.js'];
+  'js/kern.js', 'js/speicher.js', 'js/figur.js', 'js/app.js', 'js/training.js', 'js/plaene.js', 'js/essen.js', 'js/ich.js', 'js/sync.js', 'js/videos.js', 'js/start.js'];
 // Alles aus einem Guss: Seite und Skripte kommen immer aus derselben Version
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // Nur eigene Caches löschen, alle GitHub-Pages-Apps teilen sich die Adresse
