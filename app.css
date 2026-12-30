@@ -352,3 +352,19 @@ main:has(>.bau),main:has(>.heute){scrollbar-gutter:stable}
 .blaettern button.zahl{background:var(--hoch);padding:0 12px}
 .blaettern span{margin-left:8px;white-space:nowrap}
 .posten[aria-current=step] strong{color:var(--eis)}
+/* Übung aus mehreren Teilen mit Timer */
+.takt{background:var(--flaeche);border-radius:22px;padding:6px 14px}
+.takt button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:44px;align-items:center;text-align:left;border-top:1px solid var(--linie);font-weight:600}
+.takt button:first-child{border-top:0}
+.takt button span:last-child{color:var(--leise);font-weight:400;flex:none}
+.takt .weg{opacity:.45}
+.takt [aria-current=step]{color:var(--eis)}
+.taktjetzt{display:flex;align-items:center;gap:16px;padding:8px 0;font-size:20px;min-height:76px}
+.taktjetzt b{font-size:52px;line-height:1;font-weight:800;min-width:66px}
+.stell.eins{grid-template-columns:1fr}
+.takt .taktjetzt+button{border-top:1px solid var(--linie)}
+.laeuft .stell,.laeuft>p,.laeuft .pause{display:none}
+@container (max-width:799px){
+  .training.mittakt{height:auto;grid-template-rows:none}
+  .takt button{min-height:40px}
+}

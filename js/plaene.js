@@ -2,11 +2,17 @@
 const satz = (id, s, von, bis) => ({ id, s, von, bis });
 const PLAN_A = [satz('Barbell_Squat', 3, 5, 8), satz('Barbell_Bench_Press_-_Medium_Grip', 3, 5, 8), satz('Seated_Cable_Rows', 3, 8, 12), satz('Side_Lateral_Raise', 3, 12, 15), satz('Lying_Leg_Curls', 2, 8, 12), satz('Triceps_Pushdown', 2, 8, 12), satz('Cable_Crunch', 2, 12, 15)];
 const PLAN_B = [satz('Romanian_Deadlift', 3, 8, 12), satz('Wide-Grip_Lat_Pulldown', 3, 8, 12), satz('Dumbbell_Shoulder_Press', 3, 8, 12), satz('Leg_Press', 3, 8, 12), satz('Incline_Dumbbell_Press', 3, 8, 12), satz('Standing_Calf_Raises', 3, 12, 15), satz('Dumbbell_Bicep_Curl', 2, 8, 12)];
-// Für die Kettlebell daheim, etwa 30 Minuten: eigene Satzpause im Plan, start = geschätztes erstes Gewicht
+// Für die Kettlebell daheim, etwa 30 Minuten: eigene Satzpause im Plan, start = geschätztes erstes Gewicht. Das Schwierige zuerst, solange man frisch ist
 const kbPlan = l => l.map(([id, s, von, bis, start]) => ({ ...satz(id, s, von, bis), start }));
-const PLAN_KB = kbPlan([['Kettlebell_Swing', 4, 12, 15, 14], ['Goblet_Squat', 3, 10, 12, 17], ['One-Arm_Kettlebell_Row', 3, 10, 12, 17], ['One-Arm_Kettlebell_Para_Press', 3, 8, 10, 11], ['Kettlebell_Rear_Lunge', 2, 8, 10, 11], ['Kettlebell_Suitcase_Carry', 2, 30, 40, 20]]);
-// Übungen von hq-germany.com, das Schwierige zuerst, solange man frisch ist
-const PLAN_KB2 = kbPlan([['Kettlebell_Turkish_Get-Up', 2, 2, 3, 5], ['Kettlebell_Clean_and_Press', 3, 6, 8, 8], ['Goblet_Squat', 3, 10, 12, 17], ['One-Arm_Kettlebell_Row', 3, 10, 12, 17], ['Kettlebell_Deadlift', 3, 10, 12, 20], ['Kettlebell_Swing', 3, 12, 15, 14]]);
+const PLAN_KB = kbPlan([['Kettlebell_Turkish_Get-Up', 2, 2, 3, 5], ['Kettlebell_Clean_and_Press', 2, 6, 8, 8], ['Goblet_Squat', 2, 10, 12, 17], ['One-Arm_Kettlebell_Row', 2, 10, 12, 17], ['Kettlebell_Deadlift', 2, 10, 12, 20], ['Kettlebell_Rear_Lunge', 2, 8, 10, 11], ['Kettlebell_Swing', 2, 12, 15, 14], ['Kettlebell_Suitcase_Carry', 2, 30, 40, 20]]);
+const PLAN_ZEUS = kbPlan([['Zeus_Complex', 4, 105, 105, 8]]);
+// Einmalig (0.9.9): die beiden Kettlebell-Pläne werden einer. Der erste behält seine Kennung, daran hängen Martins Videos.
+// Zeitstempel nur eins höher, damit spätere Änderungen auf einem anderen Gerät gewinnen
+function mischeKettlebell() {
+  const a = hole('plan-kettlebell'), b = hole('plan-kettlebell-2');
+  if (a && !a.fassung) setzeViele([{ ...a, name: 'Kettlebell', u: PLAN_KB, fassung: 2 }], 1);
+  if (b) setzeViele([{ id: b.id, typ: 'plan', geloescht: true }], 1);
+}
 const VORSCHLAG = [satz('Leg_Press', 3, 8, 12), satz('Dumbbell_Bench_Press', 3, 8, 12), satz('One-Arm_Dumbbell_Row', 3, 8, 12), satz('Seated_Leg_Curl', 3, 8, 12), satz('Side_Lateral_Raise', 3, 12, 15), satz('Hammer_Curls', 2, 8, 12), satz('Triceps_Pushdown', 2, 8, 12), satz('Cable_Crunch', 2, 12, 15)];
 const bau = { offen: null, zeile: null, muskel: 'chest', suche: '' };
 const planKurz = (u, pause) => `${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB, pause || profil.pause)} Minuten`;
@@ -49,9 +55,9 @@ function planbau(p) {
 function zeile(x, i, n) {
   const e = UEB[x.id], auf = bau.zeile === i;
   return `<div class="zeile ${auf ? 'auf' : ''}" data-i="${i}">
-  <button class="zkopf" data-a="zeile" data-w="${i}" aria-expanded="${auf}">${bild(e)}<span><strong>${esc(e.n)}</strong><span class="klein leise">${mehrzahl(x.s, 'Satz', 'Sätze')}, ${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`} ${e.sek ? 'Sekunden' : 'Wiederholungen'}${e.je ? ' je Seite' : ''}</span><span class="klein">${zuletzt(x.id)}</span></span></button>
-  ${auf ? `<div class="zmehr"><div class="reihe"><span>Sätze</span><div class="pmk"><button data-a="saetze" data-w="-1" aria-label="Ein Satz weniger">−</button><b class="zahl">${x.s}</b><button data-a="saetze" data-w="1" aria-label="Ein Satz mehr">+</button></div></div>
-  <div class="wahl" role="group" aria-label="Wiederholungen">${BEREICHE.map(([t, a, b], k) => `<button data-a="bereich" data-w="${k}" aria-pressed="${x.von === a && x.bis === b}">${t}<small class="zahl">${a} bis ${b}</small></button>`).join('')}</div>
+  <button class="zkopf" data-a="zeile" data-w="${i}" aria-expanded="${auf}">${bild(e)}<span><strong>${esc(e.n)}</strong><span class="klein leise">${e.teile ? `${mehrzahl(x.s, 'Runde', 'Runden')}, ${e.teile.length} Bewegungen je ${e.takt} Sekunden` : `${mehrzahl(x.s, 'Satz', 'Sätze')}, ${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`} ${e.sek ? 'Sekunden' : 'Wiederholungen'}${e.je ? ' je Seite' : ''}`}</span><span class="klein">${zuletzt(x.id)}</span></span></button>
+  ${auf ? `<div class="zmehr"><div class="reihe"><span>${e.teile ? 'Runden' : 'Sätze'}</span><div class="pmk"><button data-a="saetze" data-w="-1" aria-label="Ein Satz weniger">−</button><b class="zahl">${x.s}</b><button data-a="saetze" data-w="1" aria-label="Ein Satz mehr">+</button></div></div>
+  ${e.teile ? '' : `<div class="wahl" role="group" aria-label="Wiederholungen">${BEREICHE.map(([t, a, b], k) => `<button data-a="bereich" data-w="${k}" aria-pressed="${x.von === a && x.bis === b}">${t}<small class="zahl">${a} bis ${b}</small></button>`).join('')}</div>`}
   <div class="drei"><button class="knopf zweit" data-a="schieb" data-w="-1" ${i ? '' : 'disabled'}>Nach oben</button><button class="knopf zweit" data-a="schieb" data-w="1" ${i < n - 1 ? '' : 'disabled'}>Nach unten</button><button class="knopf zweit" data-a="uebweg">Entfernen</button></div>
   <button class="knopf zweit" style="margin-top:8px;background:none" data-a="info" data-w="${esc(x.id)}">So geht die Übung</button></div>` : ''}
   </div>`;
@@ -100,7 +106,7 @@ Object.assign(tun, {
   bereich: w => aendere(u => { [, u[bau.zeile].von, u[bau.zeile].bis] = BEREICHE[w]; }),
   schieb: w => { verschiebe(bau.zeile, bau.zeile + +w); bau.zeile += +w; },
   uebweg: () => { mitZurueck(UEB[hole(bau.offen).u[bau.zeile].id].n + ' entfernt', () => aendere(u => u.splice(bau.zeile, 1))); bau.zeile = null; },
-  dazu: w => { aendere(u => u.push(satz(w, istKlein(UEB[w]) ? 2 : 3, 8, 12))); },
+  dazu: w => { aendere(u => u.push(UEB[w].teile ? { ...satz(w, 2, rundeSek(UEB[w]), rundeSek(UEB[w])), start: 8 } : satz(w, istKlein(UEB[w]) ? 2 : 3, 8, 12))); },
   raus: w => { mitZurueck(UEB[w].n + ' entfernt', () => aendere(u => u.splice(u.findIndex(x => x.id === w), 1))); bau.zeile = null; },
   muskel: w => { bau.muskel = w; bau.suche = ''; if (!breit.matches) zeige('uebung'); },
   eigene: () => {
