@@ -92,7 +92,7 @@ BLAETTER.info = b => {
   return blattHtml(e.n, `<h2>${esc(e.n)}</h2><div class="stapel">${eigen ? '' : `<div class="ablauf">${[0, 1].map(i => `<figure>${bild(e, i, `${e.n}, Position ${i + 1}`)}<figcaption>Position ${i + 1}</figcaption></figure>`).join('')}</div>`}
   <p class="klein"><strong>${e.p.map(m => NAME[m]).join(', ')}</strong>${e.h.length ? `<span class="leise">, hilft mit: ${e.h.map(m => NAME[m]).join(', ')}</span>` : ''}<br><span class="leise">${esc(e.g)}</span></p>
   ${e.s.length ? `<ol class="schritte">${e.s.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
-  <a class="knopf zweit" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n + ' richtige Ausführung')}">Bewegung auf YouTube suchen</a>
+  <a class="knopf zweit" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/${e.yt ? `watch?v=${e.yt}` : `results?search_query=${encodeURIComponent(e.n + ' richtige Ausführung')}`}">${e.yt ? 'Video auf YouTube ansehen' : 'Bewegung auf YouTube suchen'}</a>
   <h3 style="margin:0">Dein Verlauf</h3><p class="klein">${zuletzt(b.id)}</p>${v.some(p => p.wert) ? kurve(v, 'kg') : ''}
   ${videoTeil(b.id, '')}
   <button class="knopf zweit" data-a="zu">Schließen</button></div>`);

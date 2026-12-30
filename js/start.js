@@ -1,7 +1,7 @@
 (async () => {
   try { await ladeSpeicher(); } catch (e) { document.getElementById('app').textContent = 'Der Speicher des Browsers lässt sich nicht öffnen (' + e.message + '). Im privaten Modus funktioniert die App nicht.'; return; }
   // Startdaten mit Zeit 1: jede echte Änderung ist neuer
-  setzeViele([{ ...PROFIL_STANDARD }, { id: 'plan-a', typ: 'plan', name: 'Trainer A', pos: 1, wechsel: true, u: PLAN_A }, { id: 'plan-b', typ: 'plan', name: 'Trainer B', pos: 2, wechsel: true, u: PLAN_B }, { id: 'plan-kettlebell', typ: 'plan', name: 'Kettlebell', pos: 3, wechsel: false, pause: 45, u: PLAN_KB }].filter(x => !D.has(x.id)), 1);
+  setzeViele([{ ...PROFIL_STANDARD }, { id: 'plan-a', typ: 'plan', name: 'Trainer A', pos: 1, wechsel: true, u: PLAN_A }, { id: 'plan-b', typ: 'plan', name: 'Trainer B', pos: 2, wechsel: true, u: PLAN_B }, { id: 'plan-kettlebell', typ: 'plan', name: 'Kettlebell', pos: 3, wechsel: false, pause: 45, u: PLAN_KB }, { id: 'plan-kettlebell-2', typ: 'plan', name: 'Kettlebell 2', pos: 4, wechsel: false, pause: 45, u: PLAN_KB2 }].filter(x => !D.has(x.id)), 1);
   profil = hole('profil'); laufend = await holeSonst('laufend') || null;
   await ladeVideos().catch(speicherFehler);
   baueUebungen(); male(); if (navigator.standalone) leisteUnten(); tagesSicherung().catch(speicherFehler); starteSync().catch(speicherFehler);

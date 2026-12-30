@@ -195,4 +195,4 @@ function leseWerte(text) {
   return w.kcal ? w : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { kgWeiter, ausOFF, pauseFuer, aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
+if (typeof module !== 'undefined') module.exports = { KB_STUFEN, kgWeiter, ausOFF, pauseFuer, aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
