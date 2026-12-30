@@ -1,5 +1,5 @@
 // Gerüst: Zustand, Zeichnen, Klicks, Blätter, Startseite
-const VERSION = '0.9.8';
+const VERSION = '0.9.9';
 const IMG = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const zustand = { seite: 'heute', tag: isoTag(), blatt: null, puls: [], meldung: null };
 const tun = {}, BLAETTER = {}, SEITEN = {}, DATEI = {}, FELD = {};
@@ -13,7 +13,7 @@ const mehrzahl = (n, eins, viele) => `${kg(n)} ${n === 1 ? eins : viele}`;
 
 const UEB = new Proxy({}, { get: (o, id) => o[id] || { id, n: 'Unbekannte Übung', m: 'Eigene', g: '', s: [], p: [], h: [] } });
 const baueUebungen = () => [...UEBUNGEN, ...liste('uebung')].forEach(e => UEB[e.id] = uebungAus(e));
-const ohneBild = e => e.id.startsWith('ue:') && !e.bildVon;
+const ohneBild = e => !!e.keinBild || (e.id.startsWith('ue:') && !e.bildVon);
 const bild = (e, n = 0, alt = '') => ohneBild(e) ? `<span class="ohnebild" aria-hidden="true">${esc(e.n[0])}</span>` : `<img crossorigin="anonymous" loading="lazy" draggable="false" src="${esc(IMG + (e.bildVon || e.id))}/${n}.jpg" alt="${esc(alt)}">`;
 
 // ---------- Muskelkarte ----------

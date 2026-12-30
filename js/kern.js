@@ -19,7 +19,9 @@ const istKlein = e => e.h.length < 2 || ['biceps', 'triceps', 'calves', 'abdomin
 const PAUSEN = [60, 90, 120, 150, 180, 240];
 const pauseFuer = (e, wahl) => wahl || (istKlein(e) ? 75 : 120);
 // Satz 40 s plus Pause, Gerätewechsel 2 min, 5 min Aufwärmen, Aufwärmsätze für zwei Übungen. Kettlebell: nur 30 s zum Umstellen
-const minuten = (u, UEB, pause) => u.length ? Math.round((u.reduce((a, x) => a + x.s * (40 + pauseFuer(UEB[x.id], pause)) + (UEB[x.id].g === 'Kettlebell' ? 30 : 120), 300) + Math.min(2, u.filter(x => UEB[x.id].g !== 'Kettlebell').length) * 180) / 300) * 5 : 0;
+// Eine Übung aus mehreren Teilen (takt = Sekunden je Teil) dauert je Satz länger
+const rundeSek = e => e.teile ? e.teile.length * e.takt : 0;
+const minuten = (u, UEB, pause) => u.length ? Math.round((u.reduce((a, x) => a + x.s * ((rundeSek(UEB[x.id]) || 40) + pauseFuer(UEB[x.id], pause)) + (UEB[x.id].g === 'Kettlebell' ? 30 : 120), 300) + Math.min(2, u.filter(x => UEB[x.id].g !== 'Kettlebell').length) * 180) / 300) * 5 : 0;
 function deckung(u, UEB) {
   const d = {};
   for (const x of u) {
@@ -50,6 +52,8 @@ function vorschlag(x, e, sitzungen) {
   const l = sitzungen[0];
   if (!l) return { saetze: [], kg: 0, wdh: x.von, grund: `Noch nie gemacht. Such ein Gewicht, mit dem du ${x.von} saubere Wiederholungen schaffst.` };
   const max = besterSatz(l.saetze, e).kg;
+  // Der Timer läuft immer durch, deshalb entscheidet Martin selbst über mehr Gewicht
+  if (e.teile) return { saetze: [], kg: l.saetze.at(-1).kg, wdh: x.bis, grund: 'Gewicht vom letzten Mal. Waren alle Runden sauber, nimm eine Stufe mehr.' };
   const gleich = { saetze: l.saetze, kg: l.saetze.at(-1).kg, wdh: l.saetze.at(-1).wdh };
   const alle = l.saetze.length >= Math.min(l.plan, x.s) && l.saetze.every(s => s.wdh >= x.bis);
   if (alle && max > 0 && e.hilfe) return { saetze: [], kg: Math.max(0, max - schritt(e)), wdh: x.von, grund: `Letztes Mal überall ${x.bis} oder mehr geschafft, heute ${String(schritt(e)).replace('.', ',')} kg weniger Unterstützung.` };
@@ -195,4 +199,4 @@ function leseWerte(text) {
   return w.kcal ? w : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { KB_STUFEN, kgWeiter, ausOFF, pauseFuer, aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };
+if (typeof module !== 'undefined') module.exports = { KB_STUFEN, rundeSek, kgWeiter, ausOFF, pauseFuer, aufwaermsaetze, leseWerte, besterSatz, uebungAus, minuten, deckung, vorschlag, ziele, tageswert, naehrwerte, alsLebensmittel, leseDatei, leseSchaetzung, rezeptWerte, isoTag, tagPlus, zahl, bereichFuer, rateMuskel, PROFIL_STANDARD };

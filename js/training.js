@@ -45,26 +45,52 @@ function aufwaermen(x, e) {
   const l = aufwaermsaetze(e, x.kg);
   return l.length ? `<div class="warm" role="group" aria-label="Aufwärmsätze, zählen nicht mit"><span class="leise">Aufwärmen</span>${l.map((s, i) => `<button class="zahl" data-a="warm" data-w="${i}" aria-pressed="${!!x.warm?.[i]}"><i aria-hidden="true"></i>${s.kg ? `${kg(s.kg)} kg × ${s.wdh}` : `locker × ${s.wdh}`}</button>`).join('')}</div>` : '';
 }
+// Timer für eine Übung aus mehreren Teilen: laufend.takt = Beginn des ersten Teils, davor 5 Sekunden zum Aufnehmen
+const VORLAUF = 5;
+const taktStand = e => { const t = (Date.now() - laufend.takt) / 1000, i = Math.floor(t / e.takt); return { i: Math.max(-1, i), rest: Math.max(1, Math.ceil(t < 0 ? -t : (i + 1) * e.takt - t)) }; };
+function taktListe(x, e) {
+  const t = laufend.takt ? taktStand(e) : null;
+  return `<div class="takt" id="takt">${t ? `<p class="taktjetzt"><b class="zahl">${t.rest}</b><strong>${t.i < 0 ? 'Kettlebell aufnehmen' : esc(UEB[e.teile[t.i]]?.n || '')}</strong></p>` : ''}
+  ${e.teile.map((id, i) => `<button data-a="info" data-w="${id}" class="${t && i < t.i ? 'weg' : ''}" ${t && i === t.i ? 'aria-current="step"' : ''} aria-label="So geht ${esc(UEB[id].n)}"><span>${i + 1}. ${esc(UEB[id].n)}</span><span class="zahl">${e.takt} s</span></button>`).join('')}</div>`;
+}
+function piep(...wann) {
+  if (ton) wann.forEach(t => { const o = ton.createOscillator(), g = ton.createGain(); o.frequency.value = 880; g.gain.value = .2; o.connect(g).connect(ton.destination); o.start(ton.currentTime + t); o.stop(ton.currentTime + t + .15); });
+}
+let taktTeil = null;
+setInterval(() => {
+  if (!laufend?.takt) { taktTeil = null; return; }
+  const x = akt(), e = UEB[x.id], { i } = taktStand(e);
+  if (i >= e.teile.length) {
+    // War die App lange zu, zählt die Runde nicht
+    const zuSpaet = Date.now() - laufend.takt > (rundeSek(e) + 20) * 1000;
+    laufend.takt = 0; piep(0, .25);
+    if (zuSpaet) { sichereLauf(); melde('Runde nicht gezählt, die App war zu.'); } else { x.wdh = rundeSek(e); laufend.korr = null; tun.satz(); male(); }
+    return;
+  }
+  if (taktTeil !== null && i !== taktTeil) piep(0);
+  taktTeil = i;
+  const el = document.getElementById('takt'); if (el) { const h = taktListe(x, e); if (el.outerHTML !== h && !gedrueckt) el.outerHTML = h; }
+}, 250);
 // Steht immer da, damit beim Start der Pause nichts verrutscht
 const pausenLeiste = () => laufend.pauseBis > Date.now()
   ? `<div class="pause"><button class="dauer" data-a="pausenwahl" aria-label="Pausenlänge ändern">Pause <span class="zahl" id="uhr">${uhrText()}</span></button><button data-a="weiter">Pause beenden</button></div>`
   : `<div class="pause"><span>Satzpause</span><button class="zahl" data-a="pausenwahl" aria-label="Pausenlänge ändern, jetzt ${minSek(pauseFuer(UEB[akt().id], laufPause()))} Minuten">${minSek(pauseFuer(UEB[akt().id], laufPause()))} Min.</button></div>`;
 function einheit() {
   const x = akt(), e = UEB[x.id], alle = x.fertig.length >= x.s, k = laufend.korr, offen = laufend.u.some(y => y.fertig.length < y.s && y !== x);
-  return `<div class="training">
+  return `<div class="training ${e.teile ? 'mittakt' : ''} ${laufend.takt ? 'laeuft' : ''}">
   <div class="liste"><h2 style="padding:0 14px 10px">${esc(laufend.name)}</h2>${laufend.u.map((y, i) => `<button data-a="gehe" data-w="${i}" class="${y.fertig.length >= y.s ? 'voll' : ''}" ${i === laufend.i ? 'aria-current="step"' : ''}>${esc(UEB[y.id].n)}<small>${y.fertig.length} von ${y.s} Sätzen</small></button>`).join('')}</div>
   <div class="uebkopf"><div><div class="blaettern leise klein"><button data-a="gehe" data-w="${laufend.i - 1}" aria-label="Vorige Übung" ${laufend.i ? '' : 'disabled'}>‹</button><button class="zahl" data-a="uebungen" aria-label="Alle Übungen, jetzt ${laufend.i + 1} von ${laufend.u.length}">${laufend.i + 1} von ${laufend.u.length}</button><button data-a="gehe" data-w="${laufend.i + 1}" aria-label="Nächste Übung ansehen" ${laufend.i < laufend.u.length - 1 ? '' : 'disabled'}>›</button><span class="zahl" id="seit">${seitText()}</span></div><h1>${esc(e.n)}</h1></div><button class="knopf zweit" style="width:auto" data-a="beenden">Beenden</button></div>
-  <div class="neben"><button class="bild" data-a="info" data-w="${esc(x.id)}" aria-label="So geht ${esc(e.n)}">${bild(e, 0)}${ohneBild(e) ? '' : bild(e, 1)}</button>${koerper()}</div>
-  ${x.fertig.length || (laufend.pause && laufend.i) ? '' : aufwaermen(x, e)}
-  <div class="saetze zahl">${Array.from({ length: Math.max(x.s, x.fertig.length) }, (_, i) => x.fertig[i] ? `<button class="fertig ${k === i ? 'korr' : ''}" data-a="korrigiere" data-w="${i}" aria-label="Satz ${i + 1} ändern, ${satzText(x.fertig[i], e)}">${kg(x.fertig[i].kg)} × ${x.fertig[i].wdh}</button>` : `<span class="${i === x.fertig.length ? 'jetzt' : ''}">Satz ${i + 1}</span>`).join('')}</div>
-  <div class="stell"><div><label class="leise klein" for="kg">${e.hilfe ? "Kilo Unterstützung" : "Kilo"}</label><input id="kg" inputmode="decimal" autocomplete="off" data-tippt="satzKg" value="${kg(x.kg)}"><div class="pm"><button data-a="kg" data-w="-1" aria-label="Weniger Kilo">−</button><button data-a="kg" data-w="1" aria-label="Mehr Kilo">+</button></div></div>
-  <div><label class="leise klein" for="wdh">${e.sek ? 'Sek.' : 'Wdh.'}${e.je ? ' je Seite' : ''}, ${e.je ? '' : 'Ziel '}${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`}</label><input id="wdh" inputmode="numeric" autocomplete="off" data-tippt="satzWdh" value="${x.wdh}"><div class="pm"><button data-a="wdh" data-w="-1" aria-label="Eine Wiederholung weniger">−</button><button data-a="wdh" data-w="1" aria-label="Eine Wiederholung mehr">+</button></div></div></div>
+  ${e.teile ? taktListe(x, e) : `<div class="neben"><button class="bild" data-a="info" data-w="${esc(x.id)}" aria-label="So geht ${esc(e.n)}">${bild(e, 0)}${ohneBild(e) ? '' : bild(e, 1)}</button>${koerper()}</div>`}
+  ${e.teile || x.fertig.length || (laufend.pause && laufend.i) ? '' : aufwaermen(x, e)}
+  <div class="saetze zahl">${Array.from({ length: Math.max(x.s, x.fertig.length) }, (_, i) => x.fertig[i] ? `<button class="fertig ${k === i ? 'korr' : ''}" data-a="korrigiere" data-w="${i}" aria-label="Satz ${i + 1} ändern, ${satzText(x.fertig[i], e)}">${kg(x.fertig[i].kg)} ${e.teile ? 'kg' : `× ${x.fertig[i].wdh}`}</button>` : `<span class="${i === x.fertig.length ? 'jetzt' : ''}">${e.teile ? 'Runde' : 'Satz'} ${i + 1}</span>`).join('')}</div>
+  <div class="stell ${e.teile ? 'eins' : ''}"><div><label class="leise klein" for="kg">${e.hilfe ? "Kilo Unterstützung" : "Kilo"}</label><input id="kg" inputmode="decimal" autocomplete="off" data-tippt="satzKg" value="${kg(x.kg)}"><div class="pm"><button data-a="kg" data-w="-1" aria-label="Weniger Kilo">−</button><button data-a="kg" data-w="1" aria-label="Mehr Kilo">+</button></div></div>
+  ${e.teile ? '' : `<div><label class="leise klein" for="wdh">${e.sek ? 'Sek.' : 'Wdh.'}${e.je ? ' je Seite' : ''}, ${e.je ? '' : 'Ziel '}${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`}</label><input id="wdh" inputmode="numeric" autocomplete="off" data-tippt="satzWdh" value="${x.wdh}"><div class="pm"><button data-a="wdh" data-w="-1" aria-label="Eine Wiederholung weniger">−</button><button data-a="wdh" data-w="1" aria-label="Eine Wiederholung mehr">+</button></div></div>`}</div>
   <p class="leise klein">${esc(x.grund)}</p>
   ${pausenLeiste()}
   ${k != null ? `<button class="knopf" data-a="satz">Satz ${k + 1} ändern</button><button class="knopf zweit" data-a="satzweg">Satz ${k + 1} löschen</button>`
-    : alle ? `<button class="knopf" data-a="${offen ? 'naechste' : 'beenden'}">${offen ? 'Nächste Übung' : 'Training abschließen'}</button>` : `<button class="knopf" data-a="satz">Satz ${x.fertig.length + 1} fertig</button>`}
-  <div class="zwei">${alle ? '<button class="knopf zweit" data-a="satz">Satz anhängen</button>' : '<button class="knopf zweit" data-a="tausch">Übung tauschen</button>'}<button class="knopf zweit" data-a="naechste">${alle ? 'Weiter' : 'Später machen'}</button></div>
-  </div>`;
+    : alle ? `<button class="knopf" data-a="${offen ? 'naechste' : 'beenden'}">${offen ? 'Nächste Übung' : 'Training abschließen'}</button>` : e.teile ? `<button class="knopf" data-a="${laufend.takt ? 'taktstopp' : 'taktstart'}">${laufend.takt ? 'Runde abbrechen' : `Runde ${x.fertig.length + 1} starten`}</button>` : `<button class="knopf" data-a="satz">Satz ${x.fertig.length + 1} fertig</button>`}
+  <div class="zwei">${alle ? (e.teile ? '<button class="knopf zweit" data-a="taktstart">Noch eine Runde</button>' : '<button class="knopf zweit" data-a="satz">Satz anhängen</button>') : '<button class="knopf zweit" data-a="tausch">Übung tauschen</button>'}<button class="knopf zweit" data-a="naechste">${alle ? 'Weiter' : 'Später machen'}</button></div>
+  ${e.teile && !laufend.takt ? videoTeil(x.id) : ''}</div>`;
 }
 
 BLAETTER.tausch = b => {
@@ -91,6 +117,7 @@ BLAETTER.info = b => {
   const e = UEB[b.id], v = sitzungen(b.id).filter(s => s.datum).slice(0, 20).reverse().map(s => ({ datum: s.datum, wert: besterSatz(s.saetze, e).kg })), eigen = ohneBild(e);
   return blattHtml(e.n, `<h2>${esc(e.n)}</h2><div class="stapel">${eigen ? '' : `<div class="ablauf">${[0, 1].map(i => `<figure>${bild(e, i, `${e.n}, Position ${i + 1}`)}<figcaption>Position ${i + 1}</figcaption></figure>`).join('')}</div>`}
   <p class="klein"><strong>${e.p.map(m => NAME[m]).join(', ')}</strong>${e.h.length ? `<span class="leise">, hilft mit: ${e.h.map(m => NAME[m]).join(', ')}</span>` : ''}<br><span class="leise">${esc(e.g)}</span></p>
+  ${e.teile ? `<ol class="schritte">${e.teile.map(id => `<li><strong>${esc(UEB[id].n)}</strong>, ${e.takt} Sekunden</li>`).join('')}</ol>` : ''}
   ${e.s.length ? `<ol class="schritte">${e.s.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
   <a class="knopf zweit" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/${e.yt ? `watch?v=${e.yt}` : `results?search_query=${encodeURIComponent(e.n + ' richtige Ausführung')}`}">${e.yt ? 'Video auf YouTube ansehen' : 'Bewegung auf YouTube suchen'}</a>
   <h3 style="margin:0">Dein Verlauf</h3><p class="klein">${zuletzt(b.id)}</p>${v.some(p => p.wert) ? kurve(v, 'kg') : ''}
@@ -128,7 +155,12 @@ Object.assign(tun, {
     laufend = { start: Date.now(), planId: p.id, name: p.name, ...(p.pause ? { pause: p.pause } : {}), i: 0, pauseBis: 0, korr: null, u: p.u.map(eintrag) };
     sichereLauf();
   },
-  gehe: w => { laufend.i = +w; laufend.korr = null; zustand.blatt = null; oben(); sichereLauf(); },
+  taktstart: () => {
+    if (!akt().kg) return melde('Stell zuerst das Gewicht ein.');
+    pausiere(0); laufend.pauseBis = 0; laufend.korr = null; laufend.takt = Date.now() + VORLAUF * 1000; sichereLauf(); oben();
+  },
+  taktstopp: () => { laufend.takt = 0; sichereLauf(); },
+  gehe: w => { laufend.takt = 0; laufend.i = +w; laufend.korr = null; zustand.blatt = null; oben(); sichereLauf(); },
   uebungen: () => zeige('uebungen'),
   kg: w => beiAkt(x => x.kg = kgWeiter(UEB[x.id], x.kg, +w)),
   wdh: w => beiAkt(x => x.wdh = Math.max(1, x.wdh + +w)),
@@ -151,7 +183,7 @@ Object.assign(tun, {
     if (x.warm[w]) pausiere(Math.min(AUFWAERMPAUSE, laufend.pause || AUFWAERMPAUSE), true); else if (laufend.pauseWarm) laufend.pauseBis = 0;
   }),
   naechste: () => {
-    const n = laufend.u.length;
+    const n = laufend.u.length; laufend.takt = 0;
     for (let j = 1; j <= n; j++) { const k = (laufend.i + j) % n; if (laufend.u[k].fertig.length < laufend.u[k].s) { laufend.i = k; break; } }
     laufend.korr = null; laufend.pauseBis = 0; oben(); sichereLauf();
   },
@@ -171,10 +203,10 @@ Object.assign(tun, {
     if (zustand.blatt.immer && p) setze({ ...p, u: p.u.map(y => y.id === x.id ? { ...y, id: w, start: 0 } : y) });
     const neu = eintrag({ ...x, id: w });
     if (x.fertig.length) { x.plan ??= x.s; /* sonst gilt ein Satz als ganze Übung */ x.s = x.fertig.length; neu.s = Math.max(1, neu.s - x.fertig.length); laufend.u.splice(++laufend.i, 0, neu); } else laufend.u[laufend.i] = neu;
-    laufend.pauseBis = 0; zustand.blatt = null; sichereLauf();
+    laufend.takt = 0; laufend.pauseBis = 0; zustand.blatt = null; sichereLauf();
   },
   info: w => zeige('info', { id: w }),
-  beenden: () => zeige('beenden'),
+  beenden: () => { laufend.takt = 0; zeige('beenden'); },
   verwirf: () => { const alt = laufend; laufend = null; sichereLauf(); zustand.blatt = null; melde('Training verworfen', () => { laufend = alt; sichereLauf(); }); },
   speichere: () => {
     const u = laufend.u.filter(x => x.fertig.length).map(x => ({ id: x.id, saetze: x.fertig, plan: x.plan ?? x.s, von: x.von, bis: x.bis }));
@@ -191,6 +223,6 @@ setInterval(() => {
   if (!laufend?.pauseBis) return;
   if (Date.now() < laufend.pauseBis) { const el = document.getElementById('uhr'); if (el) el.textContent = uhrText(); return; }
   laufend.pauseBis = 0; sichereLauf();
-  if (ton) [0, .25].forEach(t => { const o = ton.createOscillator(), g = ton.createGain(); o.frequency.value = 880; g.gain.value = .2; o.connect(g).connect(ton.destination); o.start(ton.currentTime + t); o.stop(ton.currentTime + t + .15); });
+  piep(0, .25);
   const leiste = document.querySelector('.pause'); if (leiste) leiste.outerHTML = pausenLeiste();
 }, 500);

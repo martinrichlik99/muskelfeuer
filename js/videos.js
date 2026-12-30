@@ -6,7 +6,7 @@ const videosVon = ziel => videos.filter(v => v.ziel === ziel);
 const sichereVideos = () => setzeSonst('videos', videos);
 
 async function ladeVideos() {
-  videos = (await holeSonst('videos') || []).filter(v => !D.get(v.ziel)?.geloescht);
+  videos = (await holeSonst('videos') || []).map(v => v.ziel === 'plan-kettlebell-2' ? { ...v, ziel: 'plan-kettlebell' } : v) /* Plan aufgegangen in „Kettlebell“ */.filter(v => !D.get(v.ziel)?.geloescht);
   // Entfernte Videos erst beim nächsten Start wirklich löschen, bis dahin geht „Rückgängig“
   const da = new Set(videos.map(v => 'video:' + v.id)), topf = () => db.transaction('sonst', 'readwrite').objectStore('sonst');
   (await warte(topf().getAllKeys())).filter(k => k.startsWith('video:') && !da.has(k)).forEach(k => topf().delete(k));
@@ -24,7 +24,7 @@ function fuelleVideos(app) {
 }
 const videoReihe = ziel => `<div class="videos">${videosVon(ziel).map(v => `<button class="clip" data-a="video" data-w="${v.id}" aria-label="${esc(v.name)} ansehen"><video data-video="${v.id}" muted playsinline preload="metadata" tabindex="-1"></video><i aria-hidden="true"></i><span>${esc(v.name)}</span></button>`).join('')}</div>`;
 const videoTeil = (ziel, klasse = 'block') => `<section class="${klasse} stapel"><h2>Videos</h2>${videosVon(ziel).length ? videoReihe(ziel) : ''}
-  <label class="knopf zweit datei">Video hinzufügen<input type="file" accept="video/*" multiple data-datei="video" data-ziel="${esc(ziel)}"></label><p class="leise klein">Bleibt nur auf diesem Gerät.</p></section>`;
+  <label class="knopf zweit datei">Video hinzufügen<input type="file" accept="video/*" multiple data-datei="video" data-ziel="${esc(ziel)}"></label><p class="leise klein">Aus deinem Fitness-Ordner: „Datei auswählen“, iCloud Drive, Fitness. Das Video bleibt nur auf diesem Gerät.</p></section>`;
 
 BLAETTER.video = b => { const v = videos.find(x => x.id === b.id); return blattHtml(v.name, `<div class="stapel"><video class="film" data-video="${v.id}" controls muted loop playsinline></video>
   <label class="feld">Name<input id="videoname" data-wechsel="videoname" maxlength="60" autocomplete="off" value="${esc(v.name)}"></label>
