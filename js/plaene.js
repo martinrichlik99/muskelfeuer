@@ -3,7 +3,10 @@ const satz = (id, s, von, bis) => ({ id, s, von, bis });
 const PLAN_A = [satz('Barbell_Squat', 3, 5, 8), satz('Barbell_Bench_Press_-_Medium_Grip', 3, 5, 8), satz('Seated_Cable_Rows', 3, 8, 12), satz('Side_Lateral_Raise', 3, 12, 15), satz('Lying_Leg_Curls', 2, 8, 12), satz('Triceps_Pushdown', 2, 8, 12), satz('Cable_Crunch', 2, 12, 15)];
 const PLAN_B = [satz('Romanian_Deadlift', 3, 8, 12), satz('Wide-Grip_Lat_Pulldown', 3, 8, 12), satz('Dumbbell_Shoulder_Press', 3, 8, 12), satz('Leg_Press', 3, 8, 12), satz('Incline_Dumbbell_Press', 3, 8, 12), satz('Standing_Calf_Raises', 3, 12, 15), satz('Dumbbell_Bicep_Curl', 2, 8, 12)];
 // Für die Kettlebell daheim, etwa 30 Minuten: eigene Satzpause im Plan, start = geschätztes erstes Gewicht
-const PLAN_KB = [['Kettlebell_Swing', 4, 12, 15, 14], ['Goblet_Squat', 3, 10, 12, 17], ['One-Arm_Kettlebell_Row', 3, 10, 12, 17], ['One-Arm_Kettlebell_Para_Press', 3, 8, 10, 11], ['Kettlebell_Rear_Lunge', 2, 8, 10, 11], ['Kettlebell_Suitcase_Carry', 2, 30, 40, 20]].map(([id, s, von, bis, start]) => ({ ...satz(id, s, von, bis), start }));
+const kbPlan = l => l.map(([id, s, von, bis, start]) => ({ ...satz(id, s, von, bis), start }));
+const PLAN_KB = kbPlan([['Kettlebell_Swing', 4, 12, 15, 14], ['Goblet_Squat', 3, 10, 12, 17], ['One-Arm_Kettlebell_Row', 3, 10, 12, 17], ['One-Arm_Kettlebell_Para_Press', 3, 8, 10, 11], ['Kettlebell_Rear_Lunge', 2, 8, 10, 11], ['Kettlebell_Suitcase_Carry', 2, 30, 40, 20]]);
+// Übungen von hq-germany.com, das Schwierige zuerst, solange man frisch ist
+const PLAN_KB2 = kbPlan([['Kettlebell_Turkish_Get-Up', 2, 2, 3, 5], ['Kettlebell_Clean_and_Press', 3, 6, 8, 8], ['Goblet_Squat', 3, 10, 12, 17], ['One-Arm_Kettlebell_Row', 3, 10, 12, 17], ['Kettlebell_Deadlift', 3, 10, 12, 20], ['Kettlebell_Swing', 3, 12, 15, 14]]);
 const VORSCHLAG = [satz('Leg_Press', 3, 8, 12), satz('Dumbbell_Bench_Press', 3, 8, 12), satz('One-Arm_Dumbbell_Row', 3, 8, 12), satz('Seated_Leg_Curl', 3, 8, 12), satz('Side_Lateral_Raise', 3, 12, 15), satz('Hammer_Curls', 2, 8, 12), satz('Triceps_Pushdown', 2, 8, 12), satz('Cable_Crunch', 2, 12, 15)];
 const bau = { offen: null, zeile: null, muskel: 'chest', suche: '' };
 const planKurz = (u, pause) => `${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB, pause || profil.pause)} Minuten`;
