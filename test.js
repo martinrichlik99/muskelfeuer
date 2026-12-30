@@ -64,7 +64,7 @@ for (const t of ['150 kcal, 19 g Eiweiß, 1 g KH, 8 g Fett', 'Kalorien: ca. 150 
   a.deepEqual(K.leseWerte(t), W, t);
 a.equal(K.leseWerte('1.250 kcal, 40,5 g Eiweiß').kcal, 1250); a.equal(K.leseWerte('1.250 kcal, 40,5 g Eiweiß').e, 40.5); a.equal(K.leseWerte('Das kann ich nicht erkennen.'), null);
 // Trainerpläne: höchstens 90 Minuten, alle Übungen vorhanden
-const P = new Function('SEITEN', 'BLAETTER', 'document', 'FELD', 'tun', fs.readFileSync('js/plaene.js', 'utf8') + ';return {PLAN_A,PLAN_B,PLAN_KB,PLAN_ZEUS,VORSCHLAG}')({}, {}, { addEventListener() {} }, {}, {});
+const P = new Function('SEITEN', 'BLAETTER', 'document', 'FELD', 'tun', fs.readFileSync('js/plaene.js', 'utf8') + ';return {PLAN_A,PLAN_B,PLAN_KB,PLAN_ZEUS,PLAN_FULL,VORSCHLAG}')({}, {}, { addEventListener() {} }, {}, {});
 { const gross = Object.values(UEB).find(e => K.pauseFuer(e) === 120), klein = Object.values(UEB).find(e => K.pauseFuer(e) === 75); a.ok(gross && klein); a.equal(K.pauseFuer(klein, 180), 180); a.equal(K.pauseFuer(gross, 0), 120); a.equal(K.minuten([{ id: gross.id, s: 10 }], UEB, 180) - K.minuten([{ id: gross.id, s: 10 }], UEB), 10); }
 for (const [name, u] of Object.entries(P)) { a.ok(u.every(y => UEB[y.id]), name); a.ok(K.minuten(u, UEB) <= 90); console.log(name, K.minuten(u, UEB), 'Minuten'); }
 // Kettlebell: nur die Stufen, die es gibt, und etwa 30 Minuten
@@ -73,6 +73,7 @@ for (const [name, u] of Object.entries(P)) { a.ok(u.every(y => UEB[y.id]), name)
   a.equal(K.vorschlag(x, g, l(17, 12)).kg, 20); a.match(K.vorschlag(x, g, l(17, 12)).grund, /3 kg mehr/); a.equal(K.vorschlag(x, g, l(20, 12)).kg, 20);
   a.equal(K.vorschlag(x, g, [...l(17, 7), ...l(17, 7), ...l(17, 7)]).kg, 14);
   a.deepEqual(K.aufwaermsaetze(g, 14).map(y => y.kg), [5, 8, 11]); a.equal(K.minuten(P.PLAN_KB, UEB, 45), 30); a.equal(K.minuten(P.PLAN_ZEUS, UEB, 90), 20); a.equal(new Set(P.PLAN_KB.map(y => y.id)).size, 8); for (const u of [P.PLAN_KB, P.PLAN_ZEUS]) a.ok(u.every(y => K.KB_STUFEN.includes(y.start)));
+  for (const [y] of [P.PLAN_ZEUS, P.PLAN_FULL]) { const t = UEB[y.id]; a.equal(K.rundeSek(t), y.bis); a.ok(t.teile.every(id => UEB[id].s.length)); }
   const z = UEB.Zeus_Complex; a.equal(K.rundeSek(z), 105); a.ok(z.teile.every(id => UEB[id])); a.equal(P.PLAN_ZEUS[0].bis, 105); a.equal(K.vorschlag(P.PLAN_ZEUS[0], z, [{ von: 105, bis: 105, plan: 4, saetze: [1, 2, 3, 4].map(() => ({ kg: 8, wdh: 105 })) }]).kg, 8); }
 // Abgleich: Verschlüsselung und Vorrang
 (async () => {

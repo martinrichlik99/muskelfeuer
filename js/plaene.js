@@ -5,7 +5,7 @@ const PLAN_B = [satz('Romanian_Deadlift', 3, 8, 12), satz('Wide-Grip_Lat_Pulldow
 // Für die Kettlebell daheim, etwa 30 Minuten: eigene Satzpause im Plan, start = geschätztes erstes Gewicht. Das Schwierige zuerst, solange man frisch ist
 const kbPlan = l => l.map(([id, s, von, bis, start]) => ({ ...satz(id, s, von, bis), start }));
 const PLAN_KB = kbPlan([['Kettlebell_Turkish_Get-Up', 2, 2, 3, 5], ['Kettlebell_Clean_and_Press', 2, 6, 8, 8], ['Goblet_Squat', 2, 10, 12, 17], ['One-Arm_Kettlebell_Row', 2, 10, 12, 17], ['Kettlebell_Deadlift', 2, 10, 12, 20], ['Kettlebell_Rear_Lunge', 2, 8, 10, 11], ['Kettlebell_Swing', 2, 12, 15, 14], ['Kettlebell_Suitcase_Carry', 2, 30, 40, 20]]);
-const PLAN_ZEUS = kbPlan([['Zeus_Complex', 4, 105, 105, 8]]);
+const PLAN_ZEUS = kbPlan([['Zeus_Complex', 4, 105, 105, 8]]), PLAN_FULL = kbPlan([['Full_Body_Runde', 3, 135, 135, 8]]);
 // Einmalig (0.9.9): die beiden Kettlebell-Pläne werden einer. Der erste behält seine Kennung, daran hängen Martins Videos.
 // Zeitstempel nur eins höher, damit spätere Änderungen auf einem anderen Gerät gewinnen
 function mischeKettlebell() {

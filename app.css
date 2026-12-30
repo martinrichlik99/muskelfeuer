@@ -368,3 +368,6 @@ main:has(>.bau),main:has(>.heute){scrollbar-gutter:stable}
   .training.mittakt{height:auto;grid-template-rows:none}
   .takt button{min-height:40px}
 }
+/* Startknopf gleich unter den Runden, sonst rutscht er bei vielen Bewegungen aus dem Bild */
+.mittakt .saetze~*{order:2}
+.mittakt .saetze~.pause,.mittakt .saetze~.knopf{order:1}
