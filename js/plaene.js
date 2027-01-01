@@ -13,9 +13,12 @@ function mischeKettlebell() {
   if (a && !a.fassung) setzeViele([{ ...a, name: 'Kettlebell', u: PLAN_KB, fassung: 2 }], 1);
   if (b) setzeViele([{ id: b.id, typ: 'plan', geloescht: true }], 1);
 }
+// Stufen: je Training nur eine davon, gezählt wird nur, was begonnen wurde
+const PLAN_FLOW = kbPlan([['Flow_Stufe_1', 3, 90, 90, 2], ['Flow_Stufe_2', 3, 90, 90, 2], ['Flow_Stufe_3', 3, 90, 90, 2], ['Flow_Ganz', 3, 180, 180, 5]]);
 const VORSCHLAG = [satz('Leg_Press', 3, 8, 12), satz('Dumbbell_Bench_Press', 3, 8, 12), satz('One-Arm_Dumbbell_Row', 3, 8, 12), satz('Seated_Leg_Curl', 3, 8, 12), satz('Side_Lateral_Raise', 3, 12, 15), satz('Hammer_Curls', 2, 8, 12), satz('Triceps_Pushdown', 2, 8, 12), satz('Cable_Crunch', 2, 12, 15)];
 const bau = { offen: null, zeile: null, muskel: 'chest', suche: '' };
-const planKurz = (u, pause) => `${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB, pause || profil.pause)} Minuten`;
+const planMin = p => p.stufen && p.u.length ? Math.max(...p.u.map(x => minuten([x], UEB, p.pause || profil.pause))) : minuten(p.u, UEB, p.pause || profil.pause);
+const planKurz = (u, pause, stufen) => stufen ? `${mehrzahl(u.length, 'Stufe', 'Stufen')}, je Training nur eine, höchstens ${planMin({ u, pause, stufen })} Minuten` : `${mehrzahl(u.length, 'Übung', 'Übungen')}, etwa ${minuten(u, UEB, pause || profil.pause)} Minuten`;
 
 SEITEN.plaene = () => bau.offen && hole(bau.offen) ? planbau(hole(bau.offen)) : uebersicht();
 
@@ -23,7 +26,7 @@ function uebersicht() {
   const dran = naechsterPlan();
   return `<div class="kopf planzeile"><h1>Deine Pläne</h1><button class="knopf" data-a="neuerPlan">Neuer Plan</button></div>
   <div class="karten">${plaene().map(p => `<article class="block karte">
-   <div><div class="titel"><h2>${esc(p.name)}</h2>${p === dran ? '<span class="dran">Als Nächstes</span>' : ''}</div><p class="leise klein">${planKurz(p.u, p.pause)}</p></div>
+   <div><div class="titel"><h2>${esc(p.name)}</h2>${p === dran ? '<span class="dran">Als Nächstes</span>' : ''}</div><p class="leise klein">${planKurz(p.u, p.pause, p.stufen)}</p></div>
    ${koerper(deckung(p.u, UEB))}
    <p class="leise klein namen">${p.u.map(x => esc(UEB[x.id].n)).join(', ')}</p>
    <div class="zwei"><button class="knopf zweit" data-a="bearbeite" data-w="${esc(p.id)}">Bearbeiten</button><button class="knopf zweit" data-a="starte" data-w="${esc(p.id)}" ${p.u.length ? '' : 'disabled'}>Starten</button></div>
@@ -31,7 +34,7 @@ function uebersicht() {
 }
 
 function planbau(p) {
-  const min = minuten(p.u, UEB, p.pause || profil.pause), d = deckung(p.u, UEB), fehlt = GRUPPEN.filter(m => (d[m] || 0) < 1.5);
+  const min = planMin(p), d = deckung(p.u, UEB), fehlt = GRUPPEN.filter(m => (d[m] || 0) < 1.5);
   return `<div class="bau">
   ${breit.matches ? `<aside class="bibliothek block">${bibliothek(p)}</aside>` : ''}
   <div class="kopf"><button class="zurueck" data-a="seite" data-w="plaene">Alle Pläne</button>
@@ -80,7 +83,7 @@ BLAETTER.uebung = () => { const p = hole(bau.offen); return blattHtml('Übung hi
 BLAETTER.neuerPlan = () => blattHtml('Neuer Plan', `<h2>Neuer Plan</h2>
  <button class="start" data-a="neu" data-w="vorschlag"><strong>Vorschlag vom Trainer</strong><span class="leise klein">Ganzkörper, ${planKurz(VORSCHLAG)}. Danach tauschst du, was dir nicht gefällt.</span></button>
  <button class="start" data-a="neu" data-w="leer"><strong>Leer beginnen</strong><span class="leise klein">Muskel antippen, Übung wählen, fertig.</span></button>
- ${plaene().length ? `<h3>Oder einen Plan kopieren</h3>${plaene().map(p => `<button class="start" data-a="neu" data-w="${esc(p.id)}"><strong>${esc(p.name)}</strong><span class="leise klein">${planKurz(p.u, p.pause)}</span></button>`).join('')}` : ''}
+ ${plaene().length ? `<h3>Oder einen Plan kopieren</h3>${plaene().map(p => `<button class="start" data-a="neu" data-w="${esc(p.id)}"><strong>${esc(p.name)}</strong><span class="leise klein">${planKurz(p.u, p.pause, p.stufen)}</span></button>`).join('')}` : ''}
  <button class="knopf zweit" style="margin-top:18px" data-a="zu">Abbrechen</button>`);
 
 const aendere = f => { const p = structuredClone(hole(bau.offen)); f(p.u, p); setze(p); };
@@ -97,9 +100,9 @@ Object.assign(tun, {
   uebungsblatt: () => zeige('uebung'),
   bearbeite: zuPlan,
   neu: w => {
-    const q = w === 'vorschlag' ? { name: 'Ganzkörper', u: VORSCHLAG } : w === 'leer' ? { name: 'Neuer Plan', u: [] } : { name: hole(w).name + ' Kopie', u: hole(w).u, pause: hole(w).pause };
+    const q = w === 'vorschlag' ? { name: 'Ganzkörper', u: VORSCHLAG } : w === 'leer' ? { name: 'Neuer Plan', u: [] } : { name: hole(w).name + ' Kopie', u: hole(w).u, pause: hole(w).pause, stufen: hole(w).stufen };
     let name = q.name, i = 2; while (plaene().some(p => p.name === name)) name = `${q.name} ${i++}`;
-    zuPlan(setze({ id: neueId(), typ: 'plan', name, pos: Date.now(), wechsel: false, ...(q.pause ? { pause: q.pause } : {}), u: structuredClone(q.u) }).id);
+    zuPlan(setze({ id: neueId(), typ: 'plan', name, pos: Date.now(), wechsel: false, ...(q.pause ? { pause: q.pause } : {}), ...(q.stufen ? { stufen: true } : {}), u: structuredClone(q.u) }).id);
   },
   zeile: w => { bau.zeile = bau.zeile === +w ? null : +w; },
   saetze: w => aendere(u => { const x = u[bau.zeile]; x.s = Math.min(8, Math.max(1, x.s + +w)); }),

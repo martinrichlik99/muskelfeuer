@@ -371,3 +371,6 @@ main:has(>.bau),main:has(>.heute){scrollbar-gutter:stable}
 /* Startknopf gleich unter den Runden, sonst rutscht er bei vielen Bewegungen aus dem Bild */
 .mittakt .saetze~*{order:2}
 .mittakt .saetze~.pause,.mittakt .saetze~.knopf{order:1}
+.taktjetzt small{display:block;color:var(--eis);font-size:16px}
+.taktschritte{margin:0 0 12px;font-size:16px}
+.mittakt>a.knopf.zweit{order:2}
