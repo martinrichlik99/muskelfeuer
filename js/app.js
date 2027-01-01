@@ -1,5 +1,5 @@
 // Gerüst: Zustand, Zeichnen, Klicks, Blätter, Startseite
-const VERSION = '0.9.9';
+const VERSION = '0.9.11';
 const IMG = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
 const zustand = { seite: 'heute', tag: isoTag(), blatt: null, puls: [], meldung: null };
 const tun = {}, BLAETTER = {}, SEITEN = {}, DATEI = {}, FELD = {};
@@ -57,7 +57,7 @@ const satzZahl = u => u.reduce((a, x) => a + (x.fertig || x.saetze).length, 0);
 function wertVon(tag) {
   const t = liste('training').filter(x => x.datum === tag);
   let anteil = t.length ? Math.min(1, Math.max(...t.map(x => satzZahl(x.u) / (x.geplant || 1)))) : null;
-  if (laufend && tag === isoTag()) anteil = Math.max(anteil || 0, satzZahl(laufend.u) / laufend.u.reduce((a, x) => a + x.s, 0));
+  if (laufend && tag === isoTag()) anteil = Math.max(anteil || 0, satzZahl(laufend.u) / geplant());
   return tageswert({ training: anteil, ...summe(essenAm(tag)) }, profil);
 }
 function essenKurz(tag) {
@@ -76,7 +76,7 @@ function satzDesTages(plan, heute) {
   return !m || hitze(m) >= .5 ? kopf : `${kopf} ${NAME[m]} ${MEHRZAHL.includes(m) ? 'sind' : 'ist'} noch kalt.`;
 }
 SEITEN.heute = () => {
-  const heute = liste('training').filter(t => t.datum === isoTag()).at(-1), plan = naechsterPlan(), wert = wertVon(isoTag()), u = laufend?.u || plan?.u || [];
+  const heute = liste('training').filter(t => t.datum === isoTag()).at(-1), plan = naechsterPlan(), wert = wertVon(isoTag()), u = laufend?.stufen ? [akt()] : laufend?.u || plan?.u || [];
   const w = liste('training').filter(t => t.datum >= tagPlus(isoTag(), -6)).length;
   return `<div class="heute">
   <div class="kopf"><div class="kopfzeile"><p class="leise">${datumText(isoTag())}</p><button class="rund nurhandy" data-a="seite" data-w="ich" aria-label="Profil und Daten"><svg viewBox="0 0 24 24">${ICON.ich}</svg></button></div><h1>${satzDesTages(plan, heute)}</h1></div>
