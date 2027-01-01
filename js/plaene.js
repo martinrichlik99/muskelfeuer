@@ -15,6 +15,7 @@ function mischeKettlebell() {
 }
 // Stufen: je Training nur eine davon, gezählt wird nur, was begonnen wurde
 const PLAN_FLOW = kbPlan([['Flow_Stufe_1', 3, 90, 90, 2], ['Flow_Stufe_2', 3, 90, 90, 2], ['Flow_Stufe_3', 3, 90, 90, 2], ['Flow_Ganz', 3, 180, 180, 5]]);
+const PLAN_ZEHN = kbPlan([['Runde_8x10', 3, 360, 360, 8]]);
 const VORSCHLAG = [satz('Leg_Press', 3, 8, 12), satz('Dumbbell_Bench_Press', 3, 8, 12), satz('One-Arm_Dumbbell_Row', 3, 8, 12), satz('Seated_Leg_Curl', 3, 8, 12), satz('Side_Lateral_Raise', 3, 12, 15), satz('Hammer_Curls', 2, 8, 12), satz('Triceps_Pushdown', 2, 8, 12), satz('Cable_Crunch', 2, 12, 15)];
 const bau = { offen: null, zeile: null, muskel: 'chest', suche: '' };
 const planMin = p => p.stufen && p.u.length ? Math.max(...p.u.map(x => minuten([x], UEB, p.pause || profil.pause))) : minuten(p.u, UEB, p.pause || profil.pause);
@@ -58,7 +59,7 @@ function planbau(p) {
 function zeile(x, i, n) {
   const e = UEB[x.id], auf = bau.zeile === i;
   return `<div class="zeile ${auf ? 'auf' : ''}" data-i="${i}">
-  <button class="zkopf" data-a="zeile" data-w="${i}" aria-expanded="${auf}">${bild(e)}<span><strong>${esc(e.n)}</strong><span class="klein leise">${e.teile ? `${mehrzahl(x.s, 'Runde', 'Runden')}, ${e.teile.length} Bewegungen je ${e.takt} Sekunden` : `${mehrzahl(x.s, 'Satz', 'Sätze')}, ${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`} ${e.sek ? 'Sekunden' : 'Wiederholungen'}${e.je ? ' je Seite' : ''}`}</span><span class="klein">${zuletzt(x.id)}</span></span></button>
+  <button class="zkopf" data-a="zeile" data-w="${i}" aria-expanded="${auf}">${bild(e)}<span><strong>${esc(e.n)}</strong><span class="klein leise">${e.teile ? `${mehrzahl(x.s, 'Runde', 'Runden')}, ${e.teile.length} ${e.mal ? `Übungen je ${e.mal} Mal` : `Bewegungen je ${e.takt} Sekunden`}` : `${mehrzahl(x.s, 'Satz', 'Sätze')}, ${x.von === x.bis ? x.bis : `${x.von} bis ${x.bis}`} ${e.sek ? 'Sekunden' : 'Wiederholungen'}${e.je ? ' je Seite' : ''}`}</span><span class="klein">${zuletzt(x.id)}</span></span></button>
   ${auf ? `<div class="zmehr"><div class="reihe"><span>${e.teile ? 'Runden' : 'Sätze'}</span><div class="pmk"><button data-a="saetze" data-w="-1" aria-label="Ein Satz weniger">−</button><b class="zahl">${x.s}</b><button data-a="saetze" data-w="1" aria-label="Ein Satz mehr">+</button></div></div>
   ${e.teile ? '' : `<div class="wahl" role="group" aria-label="Wiederholungen">${BEREICHE.map(([t, a, b], k) => `<button data-a="bereich" data-w="${k}" aria-pressed="${x.von === a && x.bis === b}">${t}<small class="zahl">${a} bis ${b}</small></button>`).join('')}</div>`}
   <div class="drei"><button class="knopf zweit" data-a="schieb" data-w="-1" ${i ? '' : 'disabled'}>Nach oben</button><button class="knopf zweit" data-a="schieb" data-w="1" ${i < n - 1 ? '' : 'disabled'}>Nach unten</button><button class="knopf zweit" data-a="uebweg">Entfernen</button></div>
